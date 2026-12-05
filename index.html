@@ -60,6 +60,7 @@ details summary{cursor:pointer;color:var(--tx2);font-size:12px;font-weight:600;m
   <div class="esp"></div>
   <span class="quem" id="quem"></span>
   <button class="hb" id="btVoltar" hidden>← Minhas obras</button>
+  <button class="hb" id="btAtualizar" hidden>Gerar / atualizar 3D</button>
   <button class="hb" id="btAdmin" hidden>Administração</button>
   <button class="hb" id="btSair" hidden>Sair</button>
 </header>
@@ -193,7 +194,9 @@ if (DEMO) {
     async esqueci(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] })); return 'Enviamos um link para trocar a senha.'; },
     async sair() { await sb.auth.signOut(); },
     async obras() { return ok(await sb.from('obras').select('*').order('nome')); },
-    async pacote(o) { const blob = ok(await sb.storage.from('pacotes').download(`${o.id}/obra.json.gz`)); return JSON.parse(await gunzip(blob)); },
+    async pacote(o) { const r = await sb.storage.from('pacotes').download(`${o.id}/obra.json.gz`);
+      if (r.error) throw new Error(o.atualizado_em ? 'Não foi possível baixar o 3D desta obra (sem acesso ou arquivo indisponível).' : 'O 3D desta obra ainda não foi gerado. Use "Gerar 3D" para subir os projetos.');
+      return JSON.parse(await gunzip(r.data)); },
     async salvarObra(o) { ok(await sb.from('obras').upsert(o)); },
     async excluirObra(id) { await sb.storage.from('pacotes').remove([`${id}/obra.json.gz`]); ok(await sb.from('obras').delete().eq('id', id)); },
     async enviarPacote(id, gz, tam) { ok(await sb.storage.from('pacotes').upload(`${id}/obra.json.gz`, gz, { upsert: true, contentType: 'application/gzip' }));
@@ -216,7 +219,7 @@ $('#avisoDemo').hidden = !DEMO;
 let EU = null, cadastro = false;
 let voltar = () => mostrarObras();   // para onde o "← Voltar" leva (obras, ou a tela de gerar depois de ver o 3D gerado)
 function tela(id) { ['#telaEntrar', '#telaObras', '#telaAdmin', '#telaGerar'].forEach(t => $(t).hidden = t !== id); $('#viewer').style.display = 'none';
-  $('#btVoltar').hidden = id === '#telaObras' || !EU; $('#btAdmin').hidden = !EU || EU.papel !== 'admin' || id === '#telaAdmin'; $('#btSair').hidden = !EU;
+  $('#btVoltar').hidden = id === '#telaObras' || !EU; $('#btAdmin').hidden = !EU || EU.papel !== 'admin' || id === '#telaAdmin'; $('#btSair').hidden = !EU; $('#btAtualizar').hidden = true;
   $('#quem').textContent = EU ? `${EU.email}${EU.papel === 'admin' ? ' · administrador' : ''}` : ''; }
 async function inicio() { EU = await B.atual(); if (!EU) return tela('#telaEntrar'); if (EU.ativo === false) { await B.sair(); EU = null; tela('#telaEntrar'); $('#msgEntrar').className = 'msg erro'; $('#msgEntrar').textContent = 'Acesso desativado. Fale com o responsável pela sua obra.'; return; } mostrarObras(); }
 $('#btModo').onclick = () => { cadastro = !cadastro; $('#titEntrar').textContent = cadastro ? 'Criar acesso' : 'Entrar'; $('#btEntrar').textContent = cadastro ? 'Criar acesso' : 'Entrar'; $('#btModo').textContent = cadastro ? 'Já tenho acesso' : 'Criar acesso'; $('#msgEntrar').textContent = ''; };
@@ -234,20 +237,23 @@ async function mostrarObras() {
   tela('#telaObras'); $('#gradeObras').innerHTML = '<div class="carregando">carregando…</div>';
   try {
     const os = await B.obras(), ma = EU.papel === 'admin' ? [] : await B.meusAcessos();
-    const gera = o => EU.papel === 'admin' || ma.some(a => a.obra_id === o.id && a.pode_gerar);
-    $('#subObras').textContent = os.length ? 'Clique numa obra para abrir o 3D/4D.' : '';
+    const gera = o => EU.papel === 'admin' || ma.some(a => a.obra_id === o.id && a.pode_gerar); GERA = gera;
+    const tem3d = o => !!(o.atualizado_em || o.arquivo);
+    $('#subObras').textContent = os.length ? 'Clique numa obra para abrir o 3D/4D. Obra nova: use "Gerar 3D" para subir os projetos (IFC, DWG ou DXF) e montar o modelo.' : '';
     $('#gradeObras').innerHTML = os.length ? os.map(o => `<div class="card obra" data-id="${esc(o.id)}"><b>${esc(o.nome)}</b><span class="nota">${esc(o.cliente || '')}</span>
-      <div class="nota">${o.atualizado_em ? `atualizado em ${dataBR(o.atualizado_em)}` : o.arquivo ? '3D de exemplo' : 'aguardando o envio do 3D'}${o.ativa === false ? ' · <span class="tag no">desativada</span>' : ''}</div>
-      ${gera(o) ? '<div class="acoes"><button class="bt2" data-gerar>Gerar 3D</button></div>' : ''}</div>`).join('')
+      <div class="nota">${o.atualizado_em ? `atualizado em ${dataBR(o.atualizado_em)}` : o.arquivo ? '3D de exemplo' : gera(o) ? '<b>3D ainda não gerado</b> — clique para subir os projetos' : 'o 3D ainda não foi gerado'}${o.ativa === false ? ' · <span class="tag no">desativada</span>' : ''}</div>
+      <div class="acoes">${tem3d(o) ? '<button class="bt" data-abrir>Abrir 3D/4D</button>' : ''}${gera(o) ? `<button class="bt2" data-gerar>${tem3d(o) ? 'Atualizar 3D' : 'Gerar 3D (subir projetos)'}</button>` : ''}</div></div>`).join('')
       : `<div class="card"><b>Nenhuma obra liberada para ${esc(EU.email)}.</b><p class="nota">Peça ao responsável pela obra para liberar o acesso para este e-mail.</p></div>`;
-    $$('#gradeObras [data-id]').forEach(c => c.onclick = ev => { const o = os.find(o => o.id === c.dataset.id); if (ev.target.closest('[data-gerar]')) return mostrarGerar(o); abrirObra(o); });
+    $$('#gradeObras [data-id]').forEach(c => c.onclick = ev => { const o = os.find(o => o.id === c.dataset.id); if (ev.target.closest('[data-gerar]')) return mostrarGerar(o);
+      if (!tem3d(o)) { if (gera(o)) return mostrarGerar(o); c.querySelector('.nota:last-of-type').innerHTML = '<span class="tag no">o 3D desta obra ainda não foi gerado — fale com o responsável</span>'; return; }
+      abrirObra(o); });
   } catch (e) { $('#gradeObras').innerHTML = `<div class="card msg erro">${esc(e.message)}</div>`; }
 }
 
-let TPL = null, urlAtual = null;
-const abrirObra = o => abrirPacote(o.nome, () => B.pacote(o));
+let TPL = null, urlAtual = null, GERA = () => false;
+const abrirObra = o => { abrirPacote(o.nome, () => B.pacote(o)); if (GERA(o)) { $('#btAtualizar').hidden = false; $('#btAtualizar').onclick = () => mostrarGerar(o); } };
 async function abrirPacote(nome, obter) {
-  $('#viewer').style.display = 'block'; ['#telaObras', '#telaAdmin', '#telaGerar'].forEach(t => $(t).hidden = true); $('#btVoltar').hidden = false;
+  $('#viewer').style.display = 'block'; ['#telaObras', '#telaAdmin', '#telaGerar'].forEach(t => $(t).hidden = true); $('#btVoltar').hidden = false; $('#btAtualizar').hidden = true;
   const fr = $('#frame'); fr.srcdoc = `<div style="font:15px Inter,Segoe UI,sans-serif;color:#5b6b80;padding:60px;text-align:center">carregando o 3D de <b>${esc(nome)}</b>…</div>`;
   try {
     TPL ||= await (await fetch('visualizador.html', { cache: 'no-cache' })).text();
