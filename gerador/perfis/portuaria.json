@@ -1,0 +1,227 @@
+{
+ "descricao": "Laje estaqueada / obras portuárias: estacas como blocos com o código no atributo. Cotas padrão = valores típicos [Decisão], substituídos pela tabela de cotas da obra quando houver.",
+ "tipos": {
+  "e1219": {
+   "nome": "Estacas Ø1219",
+   "cor": "#6b7a8f",
+   "familia": "estaca",
+   "camada": "Estacas"
+  },
+  "e1016": {
+   "nome": "Estacas Ø1016",
+   "cor": "#0e7490",
+   "familia": "estaca",
+   "camada": "Estacas"
+  },
+  "raiz": {
+   "nome": "Estacas raiz Ø410",
+   "cor": "#9333ea",
+   "familia": "estaca",
+   "camada": "Estacas raiz"
+  },
+  "bloco": {
+   "nome": "Blocos de coroamento",
+   "cor": "#92400e",
+   "familia": "fundacao",
+   "camada": "Blocos"
+  },
+  "capitel": {
+   "nome": "Capitéis",
+   "cor": "#9c8f86",
+   "familia": "superestrutura",
+   "camada": "Capitéis"
+  },
+  "viga": {
+   "nome": "Vigas",
+   "cor": "#7fa6c9",
+   "familia": "superestrutura",
+   "camada": "Vigas"
+  },
+  "prelaje": {
+   "nome": "Pré-lajes",
+   "cor": "#c2b8a3",
+   "familia": "superestrutura",
+   "camada": "Lajes"
+  }
+ },
+ "regras": [
+  {
+   "id": "estaca-1219",
+   "entidade": "INSERT",
+   "bloco": "ESTACA\\s*Ø?\\s*1219.*",
+   "exigeAtributo": true,
+   "codigo": {
+    "de": "atributo",
+    "indice": 0
+   },
+   "idPrefixo": "EST ",
+   "tipo": "e1219",
+   "nomeElemento": "Estaca",
+   "grupoDe": "linha",
+   "chave": "Fundações",
+   "forma": {
+    "f": "cil",
+    "diametro": 1.219,
+    "z1": 1.7,
+    "z0": -29.0,
+    "zc": -20.0,
+    "fonteCotas": "decisao",
+    "trechos": [
+     {
+      "z0": "zc",
+      "z1": "z1",
+      "diametro": 1.219
+     },
+     {
+      "z0": "z0",
+      "z1": "zc",
+      "diametro": 1.1,
+      "cor": "#8a8f95"
+     }
+    ]
+   },
+   "info": [
+    [
+     "Descrição",
+     "Estaca de concreto com camisa metálica perdida Ø1219 mm",
+     "extraido"
+    ]
+   ]
+  },
+  {
+   "id": "estaca-1016",
+   "entidade": "INSERT",
+   "bloco": "ESTACA\\s*Ø?\\s*1016.*",
+   "exigeAtributo": true,
+   "codigo": {
+    "de": "atributo",
+    "indice": 0
+   },
+   "idPrefixo": "EST ",
+   "tipo": "e1016",
+   "nomeElemento": "Estaca",
+   "grupoDe": "linha",
+   "chave": "Fundações",
+   "forma": {
+    "f": "cil",
+    "diametro": 1.016,
+    "z1": 1.7,
+    "z0": -29.0,
+    "zc": -20.0,
+    "fonteCotas": "decisao",
+    "trechos": [
+     {
+      "z0": "zc",
+      "z1": "z1",
+      "diametro": 1.016
+     },
+     {
+      "z0": "z0",
+      "z1": "zc",
+      "diametro": 0.9,
+      "cor": "#8a8f95"
+     }
+    ]
+   },
+   "info": [
+    [
+     "Descrição",
+     "Estaca de concreto com camisa metálica perdida Ø1016 mm",
+     "extraido"
+    ]
+   ]
+  },
+  {
+   "id": "estaca-raiz",
+   "entidade": "INSERT",
+   "bloco": "ESTACA\\s*Ø?\\s*410.*",
+   "exigeAtributo": true,
+   "codigo": {
+    "de": "atributo",
+    "indice": 0
+   },
+   "idPrefixo": "EST ",
+   "tipo": "raiz",
+   "nomeElemento": "Estaca raiz",
+   "grupoDe": "prefixo",
+   "chave": "Fundações",
+   "forma": {
+    "f": "cil",
+    "diametro": 0.41,
+    "z1": 0.9,
+    "z0": -27.0,
+    "zc": -15.0,
+    "fonteCotas": "decisao",
+    "trechos": [
+     {
+      "z0": "zc",
+      "z1": "z1",
+      "diametro": 0.41
+     },
+     {
+      "z0": "z0",
+      "z1": "zc",
+      "diametro": 0.35,
+      "cor": "#6b5b4b"
+     }
+    ]
+   },
+   "info": [
+    [
+     "Descrição",
+     "Estaca raiz com camisa metálica perdida Ø410 mm",
+     "extraido"
+    ]
+   ]
+  },
+  {
+   "id": "bloco-poligono",
+   "entidade": [
+    "LWPOLYLINE",
+    "POLYLINE",
+    "HATCH"
+   ],
+   "camada": "BLOCO.*",
+   "fechada": true,
+   "codigo": {
+    "de": "texto",
+    "regex": "B\\d+",
+    "raio": 400
+   },
+   "idPrefixo": "BLOCO ",
+   "tipo": "bloco",
+   "nomeElemento": "Bloco",
+   "chave": "Fundações",
+   "forma": {
+    "f": "ext",
+    "z0": 0.85,
+    "z1": 2.15,
+    "fonteCotas": "decisao"
+   }
+  },
+  {
+   "id": "viga-faixa",
+   "entidade": [
+    "LINE",
+    "LWPOLYLINE",
+    "POLYLINE"
+   ],
+   "camada": "VIGA.*",
+   "codigo": {
+    "de": "sequencia"
+   },
+   "sequenciaPrefixo": "V",
+   "idPrefixo": "VIGA ",
+   "tipo": "viga",
+   "nomeElemento": "Viga",
+   "chave": "Superestrutura",
+   "forma": {
+    "f": "faixa",
+    "largura": 0.6,
+    "z0": 2.15,
+    "z1": 3.05,
+    "fonteCotas": "decisao"
+   }
+  }
+ ]
+}
