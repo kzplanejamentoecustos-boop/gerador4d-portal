@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITULO__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Gerador 4D · visualizador genérico (lê só o pacote da obra) — visual "central de comando" do 3D do TECON */
+:root{
+  --navy:#0f2a4a; --navy2:#0a1c33; --navy3:#163b66; --acc:#2f86de; --acc2:#1fb5c9; --acc-soft:#e8f2fd;
+  --bg:#e9eef5; --panel:#f4f7fb; --card:#fff; --line:#e1e8f0; --tx:#0f1f33; --tx2:#5b6b80; --tx3:#8a98ab;
+  --ok:#22a05a; --wip:#e8a317; --none:#94a3b8; --r:12px; --sh2:0 10px 30px rgba(10,28,51,.16),0 2px 6px rgba(10,28,51,.08); --glass:rgba(255,255,255,.82);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--tx);background:var(--bg);font-size:13px;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}
+button{cursor:pointer}
+header{height:58px;background:linear-gradient(100deg,var(--navy2),var(--navy) 55%,var(--navy3));color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--acc2),var(--acc) 40%,transparent 85%)}
+.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(140deg,var(--acc2),var(--acc) 55%,#1d5fb3);display:grid;place-items:center;flex:none}
+.logo svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linejoin:round}
+.tit{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.tit b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tit span{font-size:11px;color:#a9bfd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.esp{flex:1}
+.hgrupo{display:flex;gap:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:3px}
+.hbtn{background:transparent;color:#dce8f6;border:0;border-radius:8px;padding:7px 12px;font-weight:600;font-size:12px}
+.hbtn:hover{background:rgba(255,255,255,.12)}
+.hbtn.on{background:#fff;color:var(--navy)}
+#app{position:absolute;top:58px;left:0;right:0;bottom:0;display:grid;grid-template-columns:310px 1fr 0}
+#app.comSel{grid-template-columns:310px 1fr 360px}
+#esq,#dir{background:var(--panel);overflow:auto}
+#esq{border-right:1px solid var(--line);padding:6px 0 16px}
+#dir{border-left:1px solid var(--line)}
+#app:not(.comSel) #dir{display:none}
+.sec{padding:12px 16px 4px}
+.sec h3{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg.tres{grid-template-columns:1fr 1fr 1fr}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 6px;font-weight:600;color:var(--tx2)}
+.seg button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--navy)}
+.cam{display:flex;align-items:center;gap:8px;padding:5px 2px;border-radius:7px}
+.cam:hover{background:#eef3f9}
+.cam input{accent-color:var(--acc)}
+.cam .n{margin-left:auto;color:var(--tx3);font-size:11px}
+.chave{font-weight:700;color:var(--navy);margin-top:6px}
+.sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.12)}
+#busca{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff}
+#resBusca div{padding:5px 8px;border-radius:7px;cursor:pointer}
+#resBusca div:hover{background:var(--acc-soft)}
+#cena{position:relative;overflow:hidden}
+#cena canvas{display:block}
+.vidro{position:absolute;background:var(--glass);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.7);border-radius:var(--r);box-shadow:var(--sh2)}
+#ferr{top:12px;right:12px;display:flex;gap:4px;padding:4px}
+#ferr button{border:0;background:transparent;border-radius:8px;padding:7px 10px;font-weight:600;color:var(--tx2)}
+#ferr button.on,#ferr button:hover{background:#fff;color:var(--navy)}
+#chip{top:12px;left:12px;padding:7px 12px;font-weight:600;color:var(--navy)}
+#leg{left:12px;bottom:12px;padding:10px 12px;max-height:45%;overflow:auto;min-width:190px}
+#leg .l{display:flex;align-items:center;gap:8px;padding:2px 0;font-size:12px}
+#crono{left:50%;transform:translateX(-50%);bottom:12px;padding:10px 14px;width:min(640px,60%);display:none}
+#crono.on{display:block}
+#crono .lin{display:flex;align-items:center;gap:10px}
+#crono input[type=range]{flex:1;accent-color:var(--acc)}
+#crono b{min-width:92px;text-align:center;color:var(--navy)}
+#crono .play{border:0;background:var(--acc);color:#fff;border-radius:8px;width:34px;height:30px;font-weight:700}
+#crono .res{font-size:11px;color:var(--tx2);margin-top:6px;display:flex;gap:14px;flex-wrap:wrap}
+.inf .cab{background:linear-gradient(120deg,var(--navy),var(--navy3));color:#fff;padding:14px 16px;position:relative}
+.inf .cab b{display:block;font-size:15px;padding-right:28px}
+.inf .cab span{font-size:11px;color:#a9bfd8}
+.inf .x{position:absolute;right:10px;top:10px;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:8px;width:28px;height:28px}
+.inf table{width:100%;border-collapse:collapse}
+.inf td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.inf td:first-child{color:var(--tx2);width:42%;padding-right:10px}
+.tag{display:inline-block;font-size:10px;font-weight:600;border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:1px}
+.tag.extraido{background:#e3f5ea;color:#1d7a45}.tag.interpretacao{background:#fff3d6;color:#8a5a00}.tag.decisao{background:#e8eefc;color:#2d4fa3}.tag.ilustrativo{background:#f1e8fb;color:#6b3fa0}
+.nota{color:var(--tx3);font-size:11px}
+.ativ{font-size:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ativ small{color:var(--tx3);display:block}
+.rodape{font-size:11px;color:var(--tx3);padding:10px 16px}
+#bMenu{display:none;border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:9px;width:36px;height:34px;font-size:18px}
+@media (max-width:980px){
+  #bMenu{display:block}
+  #app,#app.comSel{grid-template-columns:1fr}
+  #esq,#dir{position:absolute;top:0;bottom:0;z-index:5;box-shadow:var(--sh2);transition:transform .2s}
+  #esq{left:0;width:min(310px,88vw);transform:translateX(-105%)}
+  #app.menu #esq{transform:none}
+  #dir{right:0;width:min(360px,92vw)}
+  #app.comSel #dir{display:block}
+  #crono{width:calc(100% - 24px)}
+  #leg{display:none}
+  .tit span{display:none}
+}
+.bt2{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px;font-weight:600;color:var(--navy);font-size:12px}
+.bt2:hover{border-color:var(--acc)}
+#tip{position:absolute;pointer-events:none;background:rgba(15,31,51,.88);color:#fff;font-size:12px;padding:5px 9px;border-radius:7px;display:none;white-space:nowrap}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <button id="bMenu" title="Painel">☰</button><div class="logo"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/></svg></div>
+  <div class="tit"><b id="tNome"></b><span id="tSub"></span></div>
+  <div class="esp"></div>
+  <div class="hgrupo"><button class="hbtn on" data-modo="tipo">Tipo</button><button class="hbtn" data-modo="crono">Cronograma</button><button class="hbtn" data-modo="proj" hidden>Projetos</button></div>
+</header>
+<div id="app">
+  <aside id="esq">
+    <div class="sec"><h3>Buscar elemento</h3><input id="busca" placeholder="código ou nome (ex.: 12-H)"><div id="resBusca"></div></div>
+    <div class="sec" id="secCrono" hidden><h3>Cronograma</h3>
+      <div class="card"><div class="seg tres" id="modoCrono"><button data-m="lb">Linha de base</button><button data-m="plan" class="on">Tendência</button><button data-m="real">Realizado</button></div>
+        <label class="cam" style="margin-top:8px"><input type="checkbox" id="ocultarNao" checked> Ocultar o que ainda não começou</label>
+        <div class="nota" id="infoCrono"></div>
+        <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b style="font-size:12px;color:var(--navy)">Programação</b>
+          <div class="cam"><span>Início (segunda-feira)</span><input type="date" id="progIni" style="margin-left:auto"></div>
+          <div style="display:flex;gap:6px;margin-top:4px"><button class="bt2" id="btSemanal">📋 Semanal</button><button class="bt2" id="btSix">📋 Six Week</button></div>
+          <div class="nota" id="progInfo">abre o relatório (imprimir / PDF) com imagens e o botão do Excel</div></div>
+        <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b style="font-size:12px;color:var(--navy)">Vídeo MP4 (1920×1080)</b>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="bt2" id="btVideo">🎬 Vídeo do modo escolhido</button><button class="bt2" id="btVideoComp">🎬 Previsto × realizado</button></div>
+          <label class="cam"><input type="checkbox" id="videoGiro" checked> Câmera girando devagar em volta da obra</label>
+          <div class="nota" id="videoInfo">a câmera parte da vista atual; o vídeo baixa ao terminar (H.264 + AAC, abre no PowerPoint)</div></div>
+        <div id="secCampo" style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><b style="font-size:12px;color:var(--navy)">Avanço de campo</b>
+          <div class="nota" id="campoInfo"></div>
+          <div style="display:flex;gap:6px;margin-top:6px"><button class="bt2" id="btCampo">Importar apontamentos (CSV)</button><button class="bt2" id="btCampoLimpar" hidden>Voltar ao do pacote</button></div>
+          <input type="file" id="arqCampo" accept=".csv,.txt" hidden></div></div></div>
+    <div class="sec" id="secProj" hidden><h3>Status dos projetos</h3><div class="card">
+      <label class="cam"><input type="checkbox" id="soLiberado"> Mostrar só o que já está liberado para construção</label>
+      <div id="resProj" style="margin-top:6px"></div><div class="nota" id="infoProj"></div></div></div>
+    <div class="sec"><h3>Camadas</h3><div class="card" id="camadas"></div></div>
+    <div class="sec" id="secEntorno" hidden><h3>Entorno 3D</h3><div class="card">
+      <div class="cam"><span>Transparência dos prédios</span><input type="range" id="entornoTransp" min="0" max="95" step="5" value="70" style="flex:1"><b id="entornoTranspV">70%</b></div>
+      <div class="nota" id="entornoInfo"></div></div></div>
+    <div class="sec"><h3>Tipos de elemento</h3><div class="card" id="tipos"></div></div>
+    <div class="rodape" id="rodape"></div>
+  </aside>
+  <main id="cena">
+    <div class="vidro" id="chip"></div>
+    <div class="vidro" id="ferr"><button data-v="3d" class="on">3D</button><button data-v="planta">Planta</button><button data-v="centro" title="Recentrar">⟲</button></div>
+    <div class="vidro" id="leg"></div>
+    <div class="vidro" id="crono"><div class="lin"><button class="play" id="play">▶</button><input type="range" id="data" min="0" max="1000" value="0"><b id="dataTxt"></b></div><div class="res" id="resCrono"></div></div>
+    <div id="tip"></div>
+  </main>
+  <aside id="dir"></aside>
+</div>
+<script id="obra" type="application/json">__OBRA__</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const P = JSON.parse(document.getElementById('obra').textContent);
+if (P.formato !== 'pacote-obra-4d') throw new Error('Arquivo não é um pacote-obra-4d');
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const fmtD = d => d ? d.toLocaleDateString('pt-BR') : '—';
+const NOME_FONTE = { extraido: 'Extraído', interpretacao: 'Interpretação', decisao: 'Decisão', ilustrativo: 'Ilustrativo' };
+// HTML das informações: só marcação simples, gerada pelos leitores do próprio Gerador (b, i, br, span.nota)
+const corOk = c => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#9aa4ae';
+const htmlSeguro = s => String(s ?? '').replace(/<(?!\/?(b|i|br|span)( class="nota")?\s*\/?>)/g, '&lt;');
+
+$('#tNome').textContent = P.obra.nome; $('#tSub').textContent = P.obra.subtitulo || ''; document.title = P.obra.nome + ' · 3D/4D';
+$('#rodape').innerHTML = `${esc(P.obra.fonte || '')}<br>Pacote gerado em ${esc((P.obra.geradoEm || '').replace('T', ' '))}`;
+
+// ---------- cena ----------
+const cena = $('#cena');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+cena.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xdfe7f0);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 20000);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.minDistance = 6;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.1));
+const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); scene.add(sol, sol.target);
+
+// cota (z) -> altura da cena; planta (x, y) -> cena (x, −y)
+const V = (x, y, z) => new THREE.Vector3(x, z, -y);
+const matCache = new Map();
+function material(cor, op) { const m = new THREE.MeshStandardMaterial({ color: cor, roughness: .7, metalness: .2, transparent: op < 1, opacity: op ?? 1 }); m.userData.base = new THREE.Color(cor).getHex(); return m; }
+const cilGeo = {};
+function malhaDe(g, corTipo) {
+  const cor = g.cor || corTipo, mat = material(cor, g.op); let m;
+  if (g.f === 'cil') {
+    const k = `${g.r}|${g.rb ?? g.r}`; const geo = cilGeo[k] || (cilGeo[k] = new THREE.CylinderGeometry(g.r, g.rb ?? g.r, 1, 20));
+    m = new THREE.Mesh(geo, mat); m.scale.y = Math.max(g.z1 - g.z0, 0.01); m.position.copy(V(g.c[0], g.c[1], (g.z0 + g.z1) / 2));
+  } else if (g.f === 'ext') {
+    const s = new THREE.Shape(); g.pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
+    const geo = new THREE.ExtrudeGeometry(s, { depth: Math.max(g.z1 - g.z0, 0.01), bevelEnabled: false }); geo.rotateX(-Math.PI / 2);
+    m = new THREE.Mesh(geo, mat); m.position.y = g.z0;
+  } else if (g.f === 'caixa') {
+    m = new THREE.Mesh(new THREE.BoxGeometry(g.dx, g.z1 - g.z0, g.dy), mat); m.position.copy(V(g.c[0], g.c[1], (g.z0 + g.z1) / 2)); m.rotation.y = (g.giro || 0) * Math.PI / 180;
+  } else if (g.f === 'malha') {
+    const a = new Float32Array(g.v.length); for (let i = 0; i < g.v.length; i += 3) { a[i] = g.v[i]; a[i + 1] = g.v[i + 2]; a[i + 2] = -g.v[i + 1]; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(a, 3)); if (g.i) geo.setIndex(g.i); geo.computeVertexNormals();
+    mat.side = THREE.DoubleSide; m = new THREE.Mesh(geo, mat);
+  } else return null;
+  m.castShadow = m.receiveShadow = true; return m;
+}
+
+const grupos = {};        // camada -> THREE.Group
+const objetos = new Map(); // id -> { e, meshes }
+const pick = [];
+for (const c of P.camadas) { const g = new THREE.Group(); g.name = c.id; g.visible = c.visivel !== false; scene.add(g); grupos[c.id] = g; }
+for (const e of P.elementos) {
+  const corTipo = P.tipos[e.tipo]?.cor || '#9aa4ae';
+  const g = grupos[e.camada] || (grupos[e.camada] = (() => { const x = new THREE.Group(); x.name = e.camada; scene.add(x); P.camadas.push({ id: e.camada, nome: e.camada, chave: 'Outros', visivel: true }); return x; })());
+  const meshes = e.geo.map(x => malhaDe(x, corTipo)).filter(Boolean);
+  meshes.forEach(m => { m.userData.id = e.id; g.add(m); pick.push(m); });
+  objetos.set(e.id, { e, meshes });
+}
+// enquadramento: caixa dos elementos visíveis sem os isolados (marcadores de origem/georreferência ficam longe da obra)
+const caixaTudo = (() => {
+  const cs = [], bx = new THREE.Box3();
+  objetos.forEach(o => { if (!o.meshes[0]?.parent.visible) return; bx.makeEmpty(); o.meshes.forEach(m => bx.expandByObject(m)); cs.push(bx.clone()); });
+  if (!cs.length) return new THREE.Box3(new THREE.Vector3(-10, 0, -10), new THREE.Vector3(10, 10, 10));
+  const q = (arr, f) => { const v = arr.slice().sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.max(0, Math.round(f * (v.length - 1))))]; };
+  const ctr = cs.map(b => b.getCenter(new THREE.Vector3())), mx = q(ctr.map(c => c.x), .5), mz = q(ctr.map(c => c.z), .5);
+  const dist = ctr.map(c => Math.hypot(c.x - mx, c.z - mz)), lim = Math.max(3 * q(dist, .75), 20);   // fora: > 3× a distância típica à mediana
+  const r = new THREE.Box3(); cs.forEach((b, k) => { if (dist[k] <= lim) r.union(b); });
+  return r.isEmpty() ? cs.reduce((a, b) => a.union(b), new THREE.Box3()) : r;
+})();
+const centro = caixaTudo.getCenter(new THREE.Vector3()), tam = caixaTudo.getSize(new THREE.Vector3()), R = Math.max(tam.x, tam.z, tam.y, 12);
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(R * 6, R * 6), new THREE.MeshStandardMaterial({ color: 0xc9cfc0, roughness: 1 }));
+chao.rotation.x = -Math.PI / 2; chao.position.set(centro.x, caixaTudo.min.y - 0.05, centro.z); chao.receiveShadow = true; scene.add(chao);
+const grade = new THREE.GridHelper(R * 4, 40, 0x9fb0c2, 0xb9c6d3); grade.position.set(centro.x, caixaTudo.min.y, centro.z); grade.material.transparent = true; grade.material.opacity = .35; scene.add(grade);
+sol.position.set(centro.x + R * .6, R * 1.2, centro.z + R * .4); sol.target.position.copy(centro);
+
+// ---------- imagem de satélite (Esri World Imagery), pela amarração UTM do pacote ----------
+// local (x, y) <-> UTM (fuso de referencia.utm.zona: "24S", "EPSG:31984", "EPSG:32760"...) <-> lat/lon <-> blocos Web Mercator
+const SAT_CRED = 'Imagem de satélite: Esri, Maxar, Earthstar Geographics e comunidade GIS';
+function fusoUTM(z) {
+  const s = String(z || '').toUpperCase(); let m;
+  if ((m = s.match(/^(\d{1,2})\s*([NS])$/))) return [+m[1], m[2] === 'S'];
+  if ((m = s.match(/EPSG:?\s*(\d+)/))) { const c = +m[1];
+    if (c >= 32601 && c <= 32660) return [c - 32600, false]; if (c >= 32701 && c <= 32760) return [c - 32700, true];
+    if (c >= 31977 && c <= 31985) return [c - 31960, true];   // SIRGAS 2000 / UTM 17S–25S
+    if (c >= 31965 && c <= 31976) return [c - 31954, false];  // SIRGAS 2000 / UTM 11N–22N
+    if (c >= 29187 && c <= 29195) return [c - 29170, true];   // SAD69 / UTM 17S–25S (datum diferente: ~50 m de diferença, sem correção)
+    if (c >= 29178 && c <= 29185) return [c - 29160, true]; }  // SAD69 / UTM 18S–25S
+  return null;
+}
+const U = P.referencia?.utm, FUSO = U && fusoUTM(U.zona);
+const grupoSat = new THREE.Group(); grupoSat.name = 'Imagem de satélite'; scene.add(grupoSat); grupos['Imagem de satélite'] = grupoSat;
+if (U && FUSO) {
+  P.camadas.unshift({ id: 'Imagem de satélite', nome: 'Imagem de satélite', chave: 'Contexto', visivel: true });
+  const [ox, oy] = U.origemCena || [0, 0], k2 = U.A * U.A + U.B * U.B;
+  const utmDeLocal = (x, y) => { const X = x + ox - U.lx, Y = y + oy - U.ly; return [U.ux + U.A * X - U.B * Y, U.uy + U.B * X + U.A * Y]; };
+  const localDeUtm = (E, N) => { const dx = E - U.ux, dy = N - U.uy; return [(U.A * dx + U.B * dy) / k2 + U.lx - ox, (-U.B * dx + U.A * dy) / k2 + U.ly - oy]; };
+  const a = 6378137, f = 1 / 298.257222101, e2 = f * (2 - f), ep2 = e2 / (1 - e2), k0 = 0.9996, lon0 = (FUSO[0] * 6 - 183) * Math.PI / 180, fn = FUSO[1] ? 10000000 : 0;
+  const utmDeLatLon = (latd, lond) => {
+    const lat = latd * Math.PI / 180, s = Math.sin(lat), c = Math.cos(lat), t = Math.tan(lat);
+    const Nn = a / Math.sqrt(1 - e2 * s * s), T = t * t, C = ep2 * c * c, A = c * (lond * Math.PI / 180 - lon0);
+    const M = a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * lat - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * lat) + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * lat) - (35 * e2 ** 3 / 3072) * Math.sin(6 * lat));
+    return [500000 + k0 * Nn * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120),
+      fn + k0 * (M + Nn * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720))];
+  };
+  const latLonDeUtm = (E, N) => {
+    const x = E - 500000, y = N - fn, e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+    const mu = y / k0 / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256));
+    const p1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+    const s = Math.sin(p1), c = Math.cos(p1), t = Math.tan(p1), N1 = a / Math.sqrt(1 - e2 * s * s), T1 = t * t, C1 = ep2 * c * c, R1 = a * (1 - e2) / (1 - e2 * s * s) ** 1.5, D = x / (N1 * k0);
+    const lat = p1 - (N1 * t / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+    const lon = lon0 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / c;
+    return [lat * 180 / Math.PI, lon * 180 / Math.PI];
+  };
+  // área = caixa da obra + folga; zoom o maior possível com até 144 blocos
+  const fol = Math.max(R * 0.6, 120), X0 = caixaTudo.min.x - fol, X1 = caixaTudo.max.x + fol, Y0 = -caixaTudo.max.z - fol, Y1 = -caixaTudo.min.z + fol;
+  const cantos = [[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]].map(([x, y]) => latLonDeUtm(...utmDeLocal(x, y)));
+  const zSat = P.referencia.cotaImagem ?? 0;
+  let Z = 19, x0, x1, y0, y1, n;
+  const tx = lon => (lon + 180) / 360 * n, ty = lat => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n; };
+  for (; Z >= 12; Z--) { n = 2 ** Z;
+    x0 = Math.floor(Math.min(...cantos.map(p => tx(p[1])))); x1 = Math.floor(Math.max(...cantos.map(p => tx(p[1]))));
+    y0 = Math.floor(Math.min(...cantos.map(p => ty(p[0])))); y1 = Math.floor(Math.max(...cantos.map(p => ty(p[0]))));
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 144) break; }
+  const lonDe = x => x / n * 360 - 180, latDe = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+  const carregador = new THREE.TextureLoader(); carregador.setCrossOrigin('anonymous'); let falhas = 0;
+  for (let X = x0; X <= x1; X++) for (let Y = y0; Y <= y1; Y++) {
+    const cs = [[X, Y], [X + 1, Y], [X + 1, Y + 1], [X, Y + 1]].map(([u, v]) => localDeUtm(...utmDeLatLon(latDe(v), lonDe(u))));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(cs.flatMap(([x, y]) => [x, zSat, -y]), 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2)); g.setIndex([0, 3, 2, 0, 2, 1]); g.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, side: THREE.DoubleSide, visible: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; grupoSat.add(m);
+    carregador.load(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${Z}/${Y}/${X}`,
+      tex => { tex.colorSpace = THREE.SRGBColorSpace; mat.map = tex; mat.visible = true; mat.needsUpdate = true; chao.visible = false; },
+      undefined, () => { if (!falhas++) console.info('Imagem de satélite indisponível (sem internet?) — o 3D segue sem ela.'); });
+  }
+  $('#rodape').insertAdjacentHTML('beforeend', `<br>${SAT_CRED}`);
+}
+Object.assign(sol.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: R * 4 }); sol.shadow.camera.updateProjectionMatrix();
+function vista(tipo) {
+  if (tipo === 'planta') { camera.position.set(centro.x, centro.y + R * 1.3, centro.z + 0.01); controls.target.copy(centro); }
+  else { camera.position.set(centro.x + R * .85, centro.y + R * .75, centro.z + R * 1.1); controls.target.copy(centro); }
+  controls.update();
+}
+vista('3d');
+$$('#ferr button').forEach(b => b.onclick = () => { const v = b.dataset.v === 'centro' ? ($('#ferr .on')?.dataset.v || '3d') : b.dataset.v; $$('#ferr button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); vista(v); });
+function tamanho() { const w = cena.clientWidth, h = cena.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(tamanho).observe(cena); tamanho();
+(function laco() { requestAnimationFrame(laco); controls.update(); renderer.render(scene, camera); })();
+
+// ---------- entorno 3D: prédios do OpenStreetMap e relevo, em cinza translúcido (como no 3D do TECON) ----------
+// O relevo levanta a imagem de satélite onde o terreno passa de referencia.cotaRelevo (padrão +10 m); abaixo disso a imagem fica plana.
+// Prédios que caem sobre elementos do modelo são omitidos.
+const ENT = P.entorno, entorno = { mat: null, lin: null };
+if (ENT && ENT.predios && U && FUSO) {
+  P.camadas.unshift({ id: 'Entorno 3D (prédios e relevo)', nome: 'Entorno 3D (prédios e relevo)', chave: 'Contexto', visivel: true });
+  const grpE = new THREE.Group(); grpE.name = 'Entorno 3D (prédios e relevo)'; scene.add(grpE); grupos[grpE.name] = grpE;
+  const RL = ENT.relevo, COTA = P.referencia.cotaRelevo ?? 10, zS = P.referencia.cotaImagem ?? 0;
+  const hRaw = (x, y) => { if (!RL) return 0;
+    const fx = Math.min(Math.max((x - RL.x0) / RL.passo, 0), RL.nx - 1.001), fy = Math.min(Math.max((y - RL.y0) / RL.passo, 0), RL.ny - 1.001);
+    const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j, H = (a, b) => RL.h[b * RL.nx + a];
+    return (H(i, j) * (1 - u) + H(i + 1, j) * u) * (1 - v) + (H(i, j + 1) * (1 - u) + H(i + 1, j + 1) * u) * v; };
+  const hT = (x, y) => Math.max(0, hRaw(x, y) - COTA);
+  const N = 16;   // imagem de satélite acompanhando o relevo: cada bloco vira uma grade 16×16
+  for (const m of grupoSat.children) {
+    const PA = m.geometry.attributes.position, c = [0, 1, 2, 3].map(i => [PA.getX(i), PA.getZ(i)]);
+    const pos = [], uv = [], idx = [];
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const u = i / N, v = j / N, x = (c[0][0] * (1 - u) + c[1][0] * u) * (1 - v) + (c[3][0] * (1 - u) + c[2][0] * u) * v, z = (c[0][1] * (1 - u) + c[1][1] * u) * (1 - v) + (c[3][1] * (1 - u) + c[2][1] * u) * v;
+      pos.push(x, zS + hT(x, -z), z); uv.push(u, 1 - v);
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, d = a + N + 1, e = d + 1; idx.push(a, d, e, a, e, b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    m.geometry.dispose(); m.geometry = g;
+  }
+  const ocup = new Set(), CEL = 10, bx = new THREE.Box3();   // células de 10 m ocupadas pelo modelo
+  objetos.forEach(o => { bx.makeEmpty(); o.meshes.forEach(mm => { mm.updateMatrixWorld(true); bx.expandByObject(mm); });
+    if (bx.isEmpty() || bx.max.x - bx.min.x > 600 || bx.max.z - bx.min.z > 600) return;
+    for (let x = Math.floor(bx.min.x / CEL); x <= Math.floor(bx.max.x / CEL); x++) for (let z = Math.floor(bx.min.z / CEL); z <= Math.floor(bx.max.z / CEL); z++) ocup.add(x + ',' + z); });
+  const pos = [], lin = []; let nP = 0;
+  for (const pr of ENT.predios) {
+    const h = pr[0], xy = pr.slice(2), pts = []; for (let i = 0; i < xy.length; i += 2) pts.push(new THREE.Vector2(xy[i], xy[i + 1]));
+    if (pts.length < 3) continue;
+    const cx = pts.reduce((a, p) => a + p.x, 0) / pts.length, cy = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    if (ocup.has(Math.floor(cx / CEL) + ',' + Math.floor(-cy / CEL))) continue;
+    const y0 = zS + Math.min(...pts.map(p => hT(p.x, p.y))), y1 = y0 + h + (Math.max(...pts.map(p => hT(p.x, p.y))) - (y0 - zS));
+    if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();
+    for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length];
+      pos.push(p.x, y0, -p.y, q.x, y0, -q.y, q.x, y1, -q.y, p.x, y0, -p.y, q.x, y1, -q.y, p.x, y1, -p.y);
+      lin.push(p.x, y1, -p.y, q.x, y1, -q.y, p.x, y0, -p.y, p.x, y1, -p.y); }
+    for (const t of THREE.ShapeUtils.triangulateShape(pts, [])) for (const k of [t[0], t[2], t[1]]) pos.push(pts[k].x, y1, -pts[k].y);
+    nP++;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  entorno.mat = new THREE.MeshLambertMaterial({ color: 0xaeb5bd, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide });
+  const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(lin, 3));
+  entorno.lin = new THREE.LineBasicMaterial({ color: 0x6b7480, transparent: true, opacity: .45, depthWrite: false });
+  const malha = new THREE.Mesh(g, entorno.mat), linhas = new THREE.LineSegments(gl, entorno.lin); malha.renderOrder = linhas.renderOrder = 2; grpE.add(malha, linhas);
+  $('#secEntorno').hidden = false;
+  $('#entornoInfo').textContent = `${nP} prédios (${ENT.predios.length - nP} omitidos sobre o modelo) · relevo de ${RL ? RL.passo : '—'} m acima de +${COTA} m levanta a imagem`;
+  $('#rodape').insertAdjacentHTML('beforeend', `<br>Entorno 3D: ${esc(ENT.fonte || 'prédios © colaboradores do OpenStreetMap; relevo: Terrain Tiles (SRTM)')}`);
+  const aplicarT = () => { const t = +$('#entornoTransp').value; $('#entornoTranspV').textContent = t + '%';
+    entorno.mat.opacity = 1 - t / 100; entorno.mat.transparent = t > 0; entorno.mat.depthWrite = t === 0; entorno.lin.opacity = Math.min(1, (1 - t / 100) * 1.5); entorno.mat.needsUpdate = true; };
+  $('#entornoTransp').oninput = aplicarT; aplicarT();
+}
+
+// ---------- camadas e tipos ----------
+function montarCamadas() {
+  const porChave = {}; P.camadas.forEach(c => (porChave[c.chave || 'Outros'] ||= []).push(c));
+  const n = {}; P.elementos.forEach(e => n[e.camada] = (n[e.camada] || 0) + 1);
+  $('#camadas').innerHTML = Object.entries(porChave).map(([k, cs]) => `<div class="chave">${esc(k)}</div>` +
+    cs.map(c => `<label class="cam"><input type="checkbox" data-c="${esc(c.id)}" ${grupos[c.id].visible ? 'checked' : ''}> ${esc(c.nome)}<span class="n">${n[c.id] || 0}</span></label>`).join('')).join('');
+  $$('#camadas input').forEach(i => i.onchange = () => { grupos[i.dataset.c].visible = i.checked; legenda(); });
+  const nt = {}; P.elementos.forEach(e => nt[e.tipo] = (nt[e.tipo] || 0) + 1);
+  $('#tipos').innerHTML = Object.entries(P.tipos).map(([k, t]) => `<div class="cam"><span class="sw" style="background:${corOk(t.cor)}"></span>${esc(t.nome)}<span class="n">${nt[k] || 0}</span></div>`).join('');
+}
+montarCamadas();
+
+// ---------- cronograma ----------
+const C = P.cronograma || { tarefas: [] };
+const dt = s => { if (!s) return null; s = String(s).trim().replace(' ', 'T'); return new Date(/^\d{4}-\d{2}-\d{2}$/.test(s) ? s + 'T00:00' : s); };
+const TAR = new Map(C.tarefas.map(t => [t.c, t]));
+let modoCor = 'tipo', modoCrono = 'plan', dataC = null;
+const ini = (t, m) => m === 'lb' ? dt(t.bs) : m === 'real' ? dt(t.as) : dt(t.es || t.ts);
+const fim = (t, m) => m === 'lb' ? dt(t.be) : m === 'real' ? (dt(t.ae) || (t.p >= 100 ? dt(t.ee || t.te) : null)) : dt(t.ee || t.te);
+const vinculos = e => e.p6 || (e.p6Herda && objetos.get(e.p6Herda)?.e.p6) || null;
+let dMin = Infinity, dMax = -Infinity;
+C.tarefas.forEach(t => [t.bs, t.be, t.es, t.ee, t.ts, t.te, t.as, t.ae].forEach(s => { const d = dt(s); if (d && !isNaN(d)) { dMin = Math.min(dMin, +d); dMax = Math.max(dMax, +d); } }));
+const temCrono = C.tarefas.length > 0 && isFinite(dMin);
+const dataDados = dt(C.dataDados);
+function estado(e, D, m) {
+  if (m === 'real') { const c = estadoCampo(e, D); if (c) return c; }
+  const vs = vinculos(e); if (!vs) return 'sem';
+  // por etapa (mesma regra do 3D do TECON): a etapa está feita quando alguma atividade dela terminou na data
+  const todas = new Set(), feitos = new Set(), fazendo = new Set();
+  for (const [c, et] of vs) { const t = TAR.get(c); if (!t || et === 'prova') continue; const k = et ?? '#' + c; todas.add(k); const f = fim(t, m), i = ini(t, m); if (f && f <= D) feitos.add(k); else if (i && i <= D) fazendo.add(k); }
+  if (!todas.size) return 'sem';
+  return feitos.size === todas.size ? 'ok' : (feitos.size || fazendo.size) ? 'and' : 'nao';
+}
+// ---------- avanço de campo (apontamentos): no modo Realizado vale o campo onde houver base ----------
+const CHAVE_CAMPO = 'g4d-campo-' + P.obra.nome;
+let CAMPO = P.campo || null, campoLocal = false;
+try { const s = localStorage.getItem(CHAVE_CAMPO); if (s) { const c = JSON.parse(s); if (!CAMPO || Date.parse(c.lido) > Date.parse(CAMPO.lido || 0)) { CAMPO = c; campoLocal = true; } } } catch (e) { }
+const famDe = e => P.tipos[e.tipo]?.familia || '';
+function estadoCampo(e, D) {   // null = o campo não cobre este elemento (usa o real do P6)
+  if (!CAMPO) return null;
+  const rs = CAMPO.registros[e.id];
+  if (!rs) return (CAMPO.familias || []).includes(famDe(e)) ? 'nao' : null;
+  if (rs.some(r => r.conc && r.fim && dt(r.fim + ' 23:59') <= D)) return 'ok';
+  return rs.some(r => (r.ini && dt(r.ini) <= D) || (r.fim && dt(r.fim + ' 23:59') <= D)) ? 'and' : 'nao';
+}
+function infoCampo() {
+  if (!CAMPO) { $('#campoInfo').textContent = 'sem apontamentos de campo neste pacote — o Realizado usa as datas reais do P6'; $('#btCampoLimpar').hidden = true; return; }
+  const n = Object.keys(CAMPO.registros).length;
+  $('#campoInfo').innerHTML = `${esc(CAMPO.fonte || '')} · ${n} elementos com apontamento${campoLocal ? ' <b>(importado neste navegador)</b>' : ''}<br>no Realizado, elemento com apontamento usa o campo${(CAMPO.familias || []).length ? `; sem apontamento (${esc(CAMPO.familias.join(', '))}) = não iniciado` : ''}`;
+  $('#btCampoLimpar').hidden = !campoLocal;
+}
+function lerCSVCampo(txt, nome) {
+  const sep = (txt.match(/;/g) || []).length >= (txt.match(/,/g) || []).length ? ';' : ',';
+  const semAc = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();   // "Início" = "inicio", "ID" = "id"
+  const iso = x => { const m = String(x || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : String(x || '').trim().slice(0, 10); };   // dd/mm/aaaa (Excel) -> AAAA-MM-DD
+  const ls = txt.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim()); const cab = ls.shift().split(sep).map(semAc);
+  const col = k => cab.indexOf(k), reg = {}; let n = 0, sem = 0;
+  for (const l of ls) { const v = l.split(sep).map(x => x.trim()); const id = v[col('id')]; if (!id) continue;
+    if (!objetos.has(id)) { sem++; continue; }
+    const r = { e: v[col('etapa')] || '', ini: iso(v[col('inicio')]), fim: iso(v[col('fim')]) };
+    if (/^(s|sim|x|1|true)$/i.test(v[col('concluido')] || '')) r.conc = true;
+    (reg[id] ||= []).push(r); n++; }
+  return { campo: { fonte: nome, lido: new Date().toISOString(), familias: CAMPO?.familias || P.campo?.familias || [], registros: reg }, n, sem };
+}
+$('#btCampo').onclick = () => $('#arqCampo').click();
+$('#arqCampo').onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const { campo, n, sem } = lerCSVCampo(await f.text(), f.name);
+  if (!n) { $('#campoInfo').insertAdjacentHTML('beforeend', `<br><b>nenhum apontamento casou com o modelo (${sem} linhas com código desconhecido) — nada foi trocado</b>`); ev.target.value = ''; return; }
+  CAMPO = campo; campoLocal = true; try { localStorage.setItem(CHAVE_CAMPO, JSON.stringify(campo)); } catch (e) { }
+  $('#campoInfo').insertAdjacentText('afterend', '');
+  infoCampo(); $('#campoInfo').insertAdjacentHTML('beforeend', `<br><b>${n} apontamentos lidos${sem ? ` · ${sem} linhas com código que não existe no modelo` : ''}</b>`); aplicarCores(); ev.target.value = '';
+};
+$('#btCampoLimpar').onclick = () => { try { localStorage.removeItem(CHAVE_CAMPO); } catch (e) { } CAMPO = P.campo || null; campoLocal = false; infoCampo(); aplicarCores(); };
+infoCampo();
+// ---------- status dos projetos (planilha de controle de documentos) ----------
+const PJ = P.projetos || null;
+const CAT = PJ ? Object.fromEntries(PJ.categorias.map(c => [c.id, c])) : {};
+const LIBERADO = PJ ? PJ.categorias[0].id : null;   // a melhor categoria (ex.: liberado para construção)
+if (PJ) {
+  $$('[data-modo="proj"]').forEach(b => b.hidden = false);
+  $('#infoProj').innerHTML = `${esc(PJ.fonte)} · lida em ${esc(PJ.lido)}${PJ.corte ? ` · corte ${esc(PJ.corte)}` : ''}<br>${Object.keys(PJ.docs).length} documentos; cada peça fica com a pior situação entre os seus desenhos`;
+}
+const COR_EST = { ok: 0x22a05a, and: 0xe8a317, nao: 0xb8c2ce, sem: 0xeef1f5 };
+const NOME_EST = { ok: 'Concluído', and: 'Em andamento', nao: 'Não iniciado', sem: 'Sem atividade ligada no P6' };
+function aplicarCores() {
+  const ocultar = $('#ocultarNao').checked, cont = { ok: 0, and: 0, nao: 0, sem: 0 }, contP = {}, soLib = $('#soLiberado').checked;
+  objetos.forEach(({ e, meshes }) => {
+    let st = null;
+    if (modoCor === 'crono') { st = estado(e, dataC, modoCrono); cont[st]++; }
+    let cp = null;
+    if (modoCor === 'proj') { cp = e.proj || 'naoconsta'; contP[cp] = (contP[cp] || 0) + 1; }
+    meshes.forEach(m => {
+      m.material.color.setHex(st ? COR_EST[st] : cp ? new THREE.Color(CAT[cp]?.cor || '#e5e9ef').getHex() : m.material.userData.base);
+      m.visible = !(st === 'nao' && ocultar) && !(cp && soLib && cp !== LIBERADO);
+    });
+  });
+  if (modoCor === 'proj') $('#resProj').innerHTML = PJ.categorias.filter(c => contP[c.id]).map(c => `<div class="cam"><span class="sw" style="background:${corOk(c.cor)}"></span>${esc(c.nome)}<span class="n">${contP[c.id]}</span></div>`).join('');
+  if (modoCor === 'crono') $('#resCrono').innerHTML = Object.entries(cont).map(([k, v]) => `<span><span class="sw" style="display:inline-block;background:#${COR_EST[k].toString(16).padStart(6, '0')}"></span> ${NOME_EST[k]}: <b>${v}</b></span>`).join('');
+  legenda();
+}
+function legenda() {
+  if (modoCor === 'proj') { $('#leg').innerHTML = '<b>Situação dos desenhos</b>' + PJ.categorias.map(c => `<div class="l"><span class="sw" style="background:${corOk(c.cor)}"></span>${esc(c.nome)}</div>`).join(''); return; }
+  if (modoCor === 'crono') { $('#leg').innerHTML = '<b>Situação na data</b>' + Object.entries(NOME_EST).map(([k, n]) => `<div class="l"><span class="sw" style="background:#${COR_EST[k].toString(16).padStart(6, '0')}"></span>${n}</div>`).join(''); return; }
+  const vis = new Set(); objetos.forEach(({ e, meshes }) => { if (meshes[0]?.parent.visible) vis.add(e.tipo); });
+  $('#leg').innerHTML = '<b>Tipos visíveis</b>' + Object.entries(P.tipos).filter(([k]) => vis.has(k)).map(([k, t]) => `<div class="l"><span class="sw" style="background:${corOk(t.cor)}"></span>${esc(t.nome)}</div>`).join('');
+}
+const NOME_MODO = { lb: 'Linha de base', plan: 'Tendência', real: 'Realizado' };
+function chip() { $('#chip').textContent = modoCor === 'crono' ? `Cronograma · ${NOME_MODO[modoCrono]} · ${fmtD(dataC)}` : modoCor === 'proj' ? `Status dos projetos · ${PJ.fonte}` : 'Colorido por tipo de elemento'; }
+function setData(v) { dataC = new Date(dMin + (dMax - dMin) * v / 1000); dataC.setHours(23, 59, 59, 0);   // dias inteiros (fim do dia), como no 3D do TECON
+  $('#dataTxt').textContent = fmtD(dataC); chip(); aplicarCores(); }
+if (temCrono) {
+  const hoje = Date.now(); $('#data').value = Math.round(1000 * Math.min(1, Math.max(0, (hoje - dMin) / (dMax - dMin))));
+  $('#infoCrono').innerHTML = `${esc(C.arquivo || '')}<br>Data dos dados: ${fmtD(dataDados)}${C.lb ? `<br>Linha de base: ${esc(C.lb.arquivo || C.lb)}${C.lb.dataDados ? ` (dados de ${fmtD(dt(C.lb.dataDados))})` : ''}` : ''}<br>${C.tarefas.length} atividades ligadas ao 3D`;
+} else $$('[data-modo="crono"]').forEach(b => b.disabled = true);
+$('#data').oninput = e => setData(+e.target.value);
+$('#ocultarNao').onchange = aplicarCores;
+$('#soLiberado').onchange = aplicarCores;
+{ const tem = { lb: C.tarefas.some(t => t.bs || t.be), real: C.tarefas.some(t => t.as || t.ae) || !!CAMPO, plan: true };
+  $$('#modoCrono button').forEach(b => { if (!tem[b.dataset.m]) { b.disabled = true; b.title = 'o cronograma desta obra não tem estas datas'; b.style.opacity = .45; } }); }
+$$('#modoCrono button').forEach(b => b.onclick = () => { modoCrono = b.dataset.m; $$('#modoCrono button').forEach(x => x.classList.toggle('on', x === b)); chip(); aplicarCores(); });
+let tocando = null;
+$('#play').onclick = () => {
+  if (tocando) { clearInterval(tocando); tocando = null; $('#play').textContent = '▶'; return; }
+  $('#play').textContent = '❚❚'; if (+$('#data').value >= 1000) $('#data').value = 0;
+  tocando = setInterval(() => { const v = Math.min(1000, +$('#data').value + 4); $('#data').value = v; setData(v); if (v >= 1000) $('#play').click(); }, 60);
+};
+$$('[data-modo]').forEach(b => b.onclick = () => {
+  modoCor = b.dataset.modo; $$('[data-modo]').forEach(x => x.classList.toggle('on', x === b));
+  $('#crono').classList.toggle('on', modoCor === 'crono'); $('#secCrono').hidden = modoCor !== 'crono'; $('#secProj').hidden = modoCor !== 'proj';
+  if (modoCor === 'crono') setData(+$('#data').value); else { chip(); aplicarCores(); }
+});
+chip(); legenda();
+
+// ---------- seleção e inspetor ----------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let sel = null;
+function acertar(ev) {
+  const r = renderer.domElement.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  return ray.intersectObjects(pick.filter(m => m.visible && m.parent.visible), false)[0]?.object.userData.id || null;
+}
+function destacar(id, on) { objetos.get(id)?.meshes.forEach(m => m.material.emissive.setHex(on ? 0x2f86de : 0)); }
+function selecionar(id, centralizar) {
+  if (sel) destacar(sel, false); sel = id; $('#app').classList.toggle('comSel', !!id);
+  if (!id) return;
+  destacar(id, true);
+  const { e, meshes } = objetos.get(id), t = P.tipos[e.tipo];
+  const linhas = (e.info || []).map(([k, v, f]) => `<tr><td>${esc(k)}</td><td>${htmlSeguro(v)}${f ? `<span class="tag ${esc(f)}">${NOME_FONTE[f] || esc(f)}</span>` : ''}</td></tr>`).join('');
+  const vs = vinculos(e) || [];
+  const ativ = vs.map(([c, et]) => { const a = TAR.get(c); if (!a) return ''; return `<div class="ativ"><b>${esc(a.c)}</b> ${esc(a.n)}${et && C.etapas?.[et] ? ` <span class="nota">(${esc(C.etapas[et])})</span>` : ''}
+    <small>${[a.bs || a.be ? `LB ${fmtD(dt(a.bs))} → ${fmtD(dt(a.be))}` : '', `Tendência ${fmtD(dt(a.es || a.ts))} → ${fmtD(dt(a.ee || a.te))}`, a.as || a.ae ? `Real ${fmtD(dt(a.as))} → ${fmtD(dt(a.ae))}` : '', a.p ? `${a.p}%` : ''].filter(Boolean).join(' · ')}</small></div>`; }).join('');
+  $('#dir').innerHTML = `<div class="inf"><div class="cab"><b>${esc(e.nome)}</b><span>${esc(e.id)} · ${esc(t?.nome || e.tipo)} · ${esc(e.camada)}</span><button class="x" id="fechar">✕</button></div>
+    <div class="sec"><h3>Informações</h3><div class="card"><table>${linhas || '<tr><td colspan="2" class="nota">sem informações no pacote</td></tr>'}</table></div></div>
+    ${CAMPO && CAMPO.registros[e.id] ? `<div class="sec"><h3>Apontamentos de campo</h3><div class="card">${CAMPO.registros[e.id].map(r => `<div class="ativ"><b>${esc(r.e)}</b>${r.conc ? ' <span class="tag extraido">conclui</span>' : ''}<small>início ${fmtD(dt(r.ini))} · fim ${r.fim ? fmtD(dt(r.fim)) : 'em andamento'}</small></div>`).join('')}<div class="nota">${esc(CAMPO.fonte || '')}</div></div></div>` : ''}
+    ${(e.docs || []).length ? `<div class="sec"><h3>Documentos</h3><div class="card">${e.docs.map(c => { const k = PJ && (e.docsProj || [])[e.docs.indexOf(c)]; const d = k && PJ.docs[k]; const ct = d ? CAT[d.cat] : null;
+      return `<div class="ativ"><b>${esc(d ? d.cod : c)}</b>${ct ? ` <span class="tag" style="background:${corOk(ct.cor)}22;color:#0f1f33;border:1px solid ${corOk(ct.cor)}">${esc(ct.nome)}</span>` : PJ ? ' <span class="nota">(não consta na lista)</span>' : ''}<small>${esc(d ? [d.t, d.nota].filter(Boolean).join(' · ') : '')}</small></div>`; }).join('')}</div></div>` : ''}
+    <div class="sec"><h3>Cronograma P6</h3><div class="card">${ativ || '<span class="nota">sem atividade ligada</span>'}${e.p6Herda ? `<div class="nota">datas herdadas de ${esc(e.p6Herda)} (sem atividade própria no P6)</div>` : ''}</div></div></div>`;
+  $('#fechar').onclick = () => selecionar(null);
+  if (centralizar) { const b = new THREE.Box3(); meshes.forEach(m => b.expandByObject(m)); const c = b.getCenter(new THREE.Vector3()), d = Math.max(b.getSize(new THREE.Vector3()).length() * 2.5, 25); const dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c.clone().add(dir.multiplyScalar(d))); }
+}
+let baixo = null;
+renderer.domElement.addEventListener('pointerdown', ev => baixo = [ev.clientX, ev.clientY]);
+renderer.domElement.addEventListener('pointerup', ev => { if (baixo && Math.hypot(ev.clientX - baixo[0], ev.clientY - baixo[1]) < 5) selecionar(acertar(ev)); });
+renderer.domElement.addEventListener('pointermove', ev => {
+  if (ev.buttons) { $('#tip').style.display = 'none'; return; }
+  const id = acertar(ev), tip = $('#tip');
+  if (!id) { tip.style.display = 'none'; return; }
+  const e = objetos.get(id).e, r = cena.getBoundingClientRect();
+  tip.textContent = e.nome + (modoCor === 'crono' ? ' · ' + NOME_EST[estado(e, dataC, modoCrono)] : '');
+  tip.style.display = 'block'; tip.style.left = (ev.clientX - r.left + 14) + 'px'; tip.style.top = (ev.clientY - r.top + 12) + 'px';
+});
+$('#busca').oninput = () => {
+  const q = $('#busca').value.trim().toLowerCase(); if (q.length < 2) { $('#resBusca').innerHTML = ''; return; }
+  const r = P.elementos.filter(e => e.id.toLowerCase().includes(q) || (e.nome || '').toLowerCase().includes(q)).slice(0, 12);
+  $('#resBusca').innerHTML = r.map(e => `<div data-id="${esc(e.id)}">${esc(e.nome)} <span class="nota">${esc(e.id)}</span></div>`).join('') || '<div class="nota">nada encontrado</div>';
+  $$('#resBusca [data-id]').forEach(d => d.onclick = () => selecionar(d.dataset.id, true));
+};
+$('#bMenu').onclick = () => $('#app').classList.toggle('menu');
+// ---------- vídeo MP4 (WebCodecs + mp4-muxer@5.2.1): H.264 + trilha AAC silenciosa, índice no início — abre no PowerPoint ----------
+const MP4_MUXER = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.mjs';
+async function criarGravadorMP4(W, H, fps = 30) {
+  if (!window.VideoEncoder || !window.VideoFrame) throw new Error('Este navegador não grava MP4 H.264; use Chrome ou Edge atualizados');
+  const { Muxer, ArrayBufferTarget } = await import(MP4_MUXER);
+  let cfgV = null;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) {   // High, Main, Baseline — nível 4.0 (1080p)
+    const c = { codec, width: W, height: H, bitrate: 12e6, framerate: fps, avc: { format: 'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) { cfgV = c; break; } } catch (e) {}
+  }
+  if (!cfgV) throw new Error('Codificador H.264 indisponível neste navegador');
+  const SR = 48000, CH = 2, cfgA = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: CH, bitrate: 128000 };
+  let aacNativo = false; try { aacNativo = !!window.AudioEncoder && (await AudioEncoder.isConfigSupported(cfgA)).supported; } catch (e) {}
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: fps }, audio: { codec: 'aac', numberOfChannels: CH, sampleRate: SR }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+  let erro = null, n = 0; const dur = 1e6 / fps;
+  const ve = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => erro = e });
+  ve.configure(cfgV);
+  return {
+    async quadro(canvas, vezes = 1) {
+      for (let i = 0; i < vezes; i++) {
+        if (erro) throw erro;
+        const f = new VideoFrame(canvas, { timestamp: Math.round(n * dur), duration: Math.round(dur) });
+        ve.encode(f, { keyFrame: n % (fps * 2) === 0 }); f.close(); n++;
+        while (ve.encodeQueueSize > 6) await new Promise(r => ve.addEventListener('dequeue', r, { once: true }));
+      }
+    },
+    async fechar() {
+      await ve.flush(); ve.close(); if (erro) throw erro;
+      const total = Math.round(n * dur * SR / 1e6);
+      if (aacNativo) {
+        const ae = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => erro = e });
+        ae.configure(cfgA);
+        for (let t = 0; t < total; t += 4800) {
+          const k = Math.min(4800, total - t), ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: k, numberOfChannels: CH, timestamp: Math.round(t * 1e6 / SR), data: new Float32Array(k * CH) });
+          ae.encode(ad); ad.close();
+        }
+        await ae.flush(); ae.close(); if (erro) throw erro;
+      } else {
+        const SIL = new Uint8Array([0x21, 0x00, 0x49, 0x90, 0x02, 0x19, 0x00, 0x23, 0x80]), dq = 1024 * 1e6 / SR;
+        const meta = { decoderConfig: { codec: 'mp4a.40.2', numberOfChannels: CH, sampleRate: SR, description: new Uint8Array([0x11, 0x90]) } };
+        for (let i = 0; i * 1024 < total; i++) muxer.addAudioChunkRaw(SIL, 'key', Math.round(i * dq), Math.round(dq), i ? undefined : meta);
+      }
+      muxer.finalize();
+      return new Blob([target.buffer], { type: 'video/mp4' });
+    },
+    get segundos() { return n / fps; }
+  };
+}
+const DIA = 864e5;
+let gravando = false;
+function contar(D, m) { const k = { ok: 0, and: 0, nao: 0, sem: 0 }; objetos.forEach(({ e }) => k[estado(e, D, m)]++); return k; }
+function renderEm(w, h) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); controls.update(); renderer.render(scene, camera); }
+function camGiro(giro) {   // câmera: parte da vista atual e gira em volta da mira (ângulo total ao longo do vídeo)
+  const alvo = controls.target.clone(), v0 = camera.position.clone().sub(alvo), r = Math.hypot(v0.x, v0.z), a0 = Math.atan2(v0.z, v0.x), y = v0.y;
+  return t => { if (!giro) return; const a = a0 + t * Math.PI * 0.6; camera.position.set(alvo.x + r * Math.cos(a), alvo.y + y, alvo.z + r * Math.sin(a)); camera.lookAt(alvo); };
+}
+function moldura(g, W, H, tit, sub, d, k, f, cor) {
+  g.fillStyle = 'rgba(15,42,74,.94)'; g.fillRect(0, 0, W, 92);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '700 30px Segoe UI, Arial'; g.fillText(tit, 28, 32);
+  g.font = '19px Segoe UI, Arial'; g.globalAlpha = .85; g.fillText(sub, 28, 66); g.globalAlpha = 1;
+  g.textAlign = 'right'; g.font = '700 40px Segoe UI, Arial'; g.fillText(d.toLocaleDateString('pt-BR'), W - 28, 46);
+  if (k) { const lin = [['Concluído', k.ok, '#22a05a'], ['Em andamento', k.and, '#e8a317'], ['Não iniciado', k.nao, '#94a3b8']];
+    g.fillStyle = 'rgba(255,255,255,.93)'; g.beginPath(); g.roundRect(18, H - 150, 330, 124, 10); g.fill();
+    lin.forEach(([r, v, c], i) => { const yy = H - 128 + i * 36; g.fillStyle = c; g.fillRect(34, yy - 9, 18, 18); g.fillStyle = '#334155'; g.textAlign = 'left'; g.font = '18px Segoe UI, Arial'; g.fillText(r, 62, yy);
+      g.textAlign = 'right'; g.font = '700 18px Segoe UI, Arial'; g.fillStyle = '#0f1f33'; g.fillText(String(v), 330, yy); }); }
+  g.fillStyle = 'rgba(15,42,74,.35)'; g.fillRect(0, H - 8, W, 8); g.fillStyle = cor || '#2f86de'; g.fillRect(0, H - 8, W * f, 8);
+}
+function baixar(blob, nome) { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: nome }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+const nomeArq = t => `${P.obra.nome.replace(/[^\wÀ-ú-]+/g, '-').replace(/-+/g, '-')}-${t}-${new Date().toISOString().slice(0, 10)}.mp4`;
+function fimReal() {   // o realizado termina no último registro (campo ou data real do P6)
+  let u = 0; C.tarefas.forEach(t => [t.as, t.ae].forEach(s => { const d = dt(s); if (d && +d > u) u = +d; }));
+  if (CAMPO) Object.values(CAMPO.registros).forEach(rs => rs.forEach(r => [r.ini, r.fim].forEach(s => { const d = dt(s); if (d && +d > u) u = +d; })));
+  return u ? new Date(Math.min(u, Date.now())) : new Date(dMax);
+}
+async function gravar(tipo, baixarArq = true) {   // tipo: 'modo' (modo escolhido) | 'comp' (previsto × realizado)
+  if (gravando || !temCrono) return null;
+  const W = 1920, H = 1080, HD = 92, buf = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = buf.getContext('2d');
+  let grav; try { grav = await criarGravadorMP4(W, H); } catch (e) { $('#videoInfo').textContent = e.message; return null; }
+  const prAntes = renderer.getPixelRatio(); renderer.setPixelRatio(1);   // 1920×1080 de verdade, sem multiplicar pela densidade da tela
+  gravando = true; if (tocando) $('#play').click(); ['#btVideo', '#btVideoComp', '#play'].forEach(x => $(x).disabled = true);
+  const modoAntes = modoCrono, ocultarAntes = $('#ocultarNao').checked; $('#ocultarNao').checked = true;
+  const base = modoCrono === 'lb' ? 'lb' : 'plan', mv = tipo === 'comp' ? 'real' : modoCrono;
+  const ini = new Date(dMin), fim = mv === 'real' ? fimReal() : new Date(dMax);
+  const semanas = Math.max(1, Math.ceil((fim - ini) / (7 * DIA))), porSem = tipo === 'comp' ? 12 : 9, total = 36 + semanas * porSem + 60;
+  let n = 0, blob = null; const cam0 = camera.position.clone(), alvo0 = controls.target.clone();
+  if (tipo === 'comp') camera.position.copy(alvo0.clone().add(cam0.clone().sub(alvo0).multiplyScalar(1 / 1.4)));   // metades estreitas: aproxima 1,4× (como no TECON)
+  const giro = camGiro($('#videoGiro').checked);
+  const marca = d => { const x = new Date(d); x.setHours(23, 59, 59, 0); return x; };
+  const metade = (x, m, D) => { modoCrono = m; dataC = D; aplicarCores(); renderEm(W / 2, H - HD); g.drawImage(renderer.domElement, x, HD, W / 2, H - HD); };
+  try {
+    const quadro = async D => {
+      giro(n / total);
+      if (tipo === 'comp') {
+        g.fillStyle = '#dfe7f0'; g.fillRect(0, 0, W, H);
+        metade(0, base, D); const kp = contar(D, base); metade(W / 2, 'real', D); const kr = contar(D, 'real');
+        moldura(g, W, H, `${P.obra.nome} · ${NOME_MODO[base]} × Realizado`, 'mesma data, mesma vista: o que o cronograma previa e o que foi executado', D, null, (D - ini) / (fim - ini || 1), '#22a05a');
+        for (const [x, t, c, k] of [[0, NOME_MODO[base].toUpperCase(), '#2f86de', kp], [W / 2, 'REALIZADO' + (CAMPO ? ' — campo + P6' : ' — datas reais do P6'), '#22a05a', kr]]) {
+          g.fillStyle = c; g.beginPath(); g.roundRect(x + 18, HD + 16, 420, 40, 8); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '700 19px Segoe UI, Arial'; g.fillText(t, x + 32, HD + 36);
+          g.fillStyle = 'rgba(255,255,255,.93)'; g.beginPath(); g.roundRect(x + 18, H - 96, W / 2 - 36, 70, 10); g.fill();
+          g.fillStyle = '#0f1f33'; g.font = '700 20px Segoe UI, Arial'; g.fillText(`Concluído ${k.ok}   ·   Em andamento ${k.and}   ·   Não iniciado ${k.nao}`, x + 34, H - 61); }
+        g.fillStyle = '#fff'; g.fillRect(W / 2 - 2, HD, 4, H - HD);
+      } else {
+        modoCrono = mv; dataC = D; aplicarCores(); renderEm(W, H); g.drawImage(renderer.domElement, 0, 0, W, H);
+        moldura(g, W, H, P.obra.nome, `Simulação 4D — ${NOME_MODO[mv]}${mv === 'real' && CAMPO ? ' (campo + P6)' : ''}`, D, contar(D, mv), (D - ini) / (fim - ini || 1));
+      }
+      await grav.quadro(buf, 1); n++;
+    };
+    for (let i = 0; i < 36; i++) await quadro(marca(ini));
+    for (let w = 1; w <= semanas; w++) {
+      const D = marca(new Date(Math.min(+ini + w * 7 * DIA, +fim)));
+      for (let i = 0; i < porSem; i++) await quadro(D);
+      $('#videoInfo').textContent = `gravando… ${Math.round(100 * w / semanas)}%`;
+    }
+    for (let i = 0; i < 60; i++) await quadro(marca(fim));
+    blob = await grav.fechar();
+    $('#videoInfo').textContent = `vídeo pronto: ${grav.segundos.toFixed(0)} s, ${(blob.size / 1e6).toFixed(1)} MB (H.264 + AAC)`;
+  } catch (e) { console.error(e); $('#videoInfo').textContent = 'falha ao gravar: ' + e.message; }
+  finally {
+    renderer.setPixelRatio(prAntes); gravando = false; modoCrono = modoAntes; $('#ocultarNao').checked = ocultarAntes; camera.position.copy(cam0); controls.target.copy(alvo0);
+    tamanho(); setData(+$('#data').value); ['#btVideo', '#btVideoComp', '#play'].forEach(x => $(x).disabled = false);
+  }
+  if (blob && baixarArq) baixar(blob, nomeArq(tipo === 'comp' ? 'previsto-x-realizado' : NOME_MODO[mv].toLowerCase().replace(/ /g, '-')));
+  return blob;
+}
+$('#btVideo').onclick = () => gravar('modo');
+$('#btVideoComp').onclick = () => gravar('comp');
+// ---------- programação semanal / Six Week (mesma regra do 3D do TECON) ----------
+// Entra toda atividade ligada ao 3D com execução prevista (tendência) na janela e ainda não concluída (P6 com fim real / 100% ou todos
+// os elementos concluídos no campo). Com apontamentos de campo, entra também o que devia ter terminado antes da janela (atrasada).
+const COR_PROG = { atr: '#dc2626', sem: ['#f97316', '#eab308', '#65a30d', '#0d9488', '#2563eb', '#7c3aed'], feito: '#c9d1d9' };
+const DIAS_SEM = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const corSem = k => k < 0 ? COR_PROG.atr : COR_PROG.sem[Math.min(k, 5)];
+const dd = d => d ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '—';
+function segundaPadrao() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + (8 - d.getDay()) % 7); return d; }
+$('#progIni').value = segundaPadrao().toISOString().slice(0, 10);
+function montarProgramacao(S, n) {
+  const SEM = 7 * DIA, E = new Date(+S + n * SEM), fimJ = new Date(+E - 1);
+  let ultCampo = 0;
+  if (CAMPO) Object.values(CAMPO.registros).forEach(rs => rs.forEach(r => [r.ini, r.fim].forEach(x => { const d = dt(x); if (d && d < E && +d > ultCampo) ultCampo = +d; })));
+  const temCampo = ultCampo > 0;
+  const per = n === 1 ? DIAS_SEM.map((r, i) => ({ r, a: new Date(+S + i * DIA), b: new Date(+S + (i + 1) * DIA) }))
+    : Array.from({ length: n }, (_, i) => ({ r: `S${i + 1}`, a: new Date(+S + i * SEM), b: new Date(+S + (i + 1) * SEM) }));
+  const ativ = new Map();
+  objetos.forEach(({ e }) => (vinculos(e) || []).forEach(([c, et]) => { if (et === 'prova') return; const t = TAR.get(c); if (!t) return;
+    let a = ativ.get(c); if (!a) ativ.set(c, a = { c, n: t.n, w: t.w || '', ps: dt(t.es || t.ts), pe: dt(t.ee || t.te), as: dt(t.as), ae: dt(t.ae), p: t.p || 0, ids: new Set() });
+    a.ids.add(e.id); }));
+  const stC = id => temCampo ? estadoCampo(objetos.get(id).e, fimJ) : null;
+  const linhas = [], codSem = new Map();
+  for (const a of ativ.values()) {
+    if (!a.ps || !a.pe) continue;
+    const cnt = { ok: 0, and: 0 }; for (const id of a.ids) { const st = stC(id); if (st in cnt) cnt[st]++; }
+    if (a.ae || a.p >= 100 || (temCampo && cnt.ok === a.ids.size)) continue;
+    let sem;
+    if (a.ps < E && a.pe >= S) sem = a.ps < S ? 0 : Math.floor((a.ps - S) / SEM);
+    else if (a.pe < S && temCampo) sem = -1; else continue;
+    const sit = sem < 0 ? 'Atrasada' : (a.as || cnt.and || a.ps < S) ? 'Em andamento' : 'A iniciar';
+    const marcas = per.map(q => sem < 0 ? q === per[0] : a.ps < q.b && a.pe >= q.a);
+    const naSem = per.map((q, i) => !marcas[i] ? '' : sem < 0 ? 'Recuperar atraso' : a.ps >= q.a ? (a.pe < q.b ? 'Começa e termina' : 'Começa') : a.pe < q.b ? 'Termina' : 'Continua');
+    const pw = a.w.split(' > '), iCM = pw.findIndex(x => /CONSTRU/i.test(x));
+    const frente = ((iCM >= 0 && pw[iCM + 2]) ? pw[iCM + 2] : pw[pw.length - 2] || pw[pw.length - 1] || '—').trim();
+    linhas.push({ ...a, sem, sit, campoTxt: [cnt.ok && `${cnt.ok} concl.`, cnt.and && `${cnt.and} em and.`].filter(Boolean).join(' · '), nElem: a.ids.size, marcas, naSem, frente });
+    codSem.set(a.c, sem);
+  }
+  linhas.sort((x, y) => x.sem - y.sem || x.ps - y.ps || x.c.localeCompare(y.c));
+  const elem = new Map(), elemSem = new Map();
+  objetos.forEach(({ e }) => { const vs = vinculos(e) || [];
+    const ss = vs.filter(([c]) => codSem.has(c)).map(([c]) => codSem.get(c));
+    if (ss.length) { elem.set(e.id, Math.min(...ss)); return; }
+    if (vs.length && vs.every(([c, et]) => { const t = TAR.get(c); return !t || et === 'prova' || t.ae || t.p >= 100 || (dt(t.ee || t.te) && dt(t.ee || t.te) < S); }) || stC(e.id) === 'ok') elem.set(e.id, 'feito'); });
+  for (const a of linhas) for (const id of a.ids) { let q = elemSem.get(id); if (!q) elemSem.set(id, q = new Set()); a.marcas.forEach((m, i) => m && q.add(i)); if (a.sem < 0) q.add(-1); }
+  return { S, E, n, per, linhas, elem, elemSem, temCampo, ultCampo };
+}
+function imagemProg(corDe, ids, W = 1400, H = 800) {   // pinta (null = oculto), enquadra os ids (ou a obra) e devolve JPEG
+  objetos.forEach(({ e, meshes }) => { const c = corDe(e.id); meshes.forEach(m => { m.visible = c !== null; if (c) m.material.color.set(c); }); });
+  const bx = new THREE.Box3(); (ids && ids.size ? [...ids] : [...objetos.keys()]).forEach(id => objetos.get(id)?.meshes.forEach(m => bx.expandByObject(m)));
+  if (!ids || !ids.size) bx.copy(caixaTudo);
+  const c = bx.getCenter(new THREE.Vector3()), r = Math.max(bx.getSize(new THREE.Vector3()).length() * 0.9, 25);
+  camera.position.set(c.x + r * .55, c.y + r * .55, c.z + r * .7); controls.target.copy(c); camera.lookAt(c);
+  renderEm(W, H); return renderer.domElement.toDataURL('image/jpeg', .85);
+}
+let ULT_PROG = null, ULT_REL = '';
+function frentesEspaciais(ids, lim = 150, max = 4) {   // grupos de elementos próximos (< 150 m em planta); até 4 — os menores juntam-se ao mais próximo
+  const cen = id => { const b = new THREE.Box3(); objetos.get(id).meshes.forEach(m => b.expandByObject(m)); const c = b.getCenter(new THREE.Vector3()); return [c.x, c.z]; };
+  let gs = [...ids].map(id => ({ ids: new Set([id]), c: cen(id) }));
+  const dist = (a, b) => Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]);
+  const junta = (a, b) => { const n = a.ids.size + b.ids.size; a.c = [(a.c[0] * a.ids.size + b.c[0] * b.ids.size) / n, (a.c[1] * a.ids.size + b.c[1] * b.ids.size) / n]; b.ids.forEach(x => a.ids.add(x)); };
+  let mudou = true;
+  while (mudou) { mudou = false;
+    for (let i = 0; i < gs.length && !mudou; i++) for (let j = i + 1; j < gs.length; j++) if (dist(gs[i], gs[j]) < lim) { junta(gs[i], gs[j]); gs.splice(j, 1); mudou = true; break; } }
+  gs.sort((a, b) => b.ids.size - a.ids.size);
+  while (gs.length > max) { const m = gs.pop(); let k = 0, dk = Infinity; gs.forEach((g, i) => { const d = dist(g, m); if (d < dk) { dk = d; k = i; } }); junta(gs[k], m); }
+  return gs.map(g => g.ids);
+}
+async function gerarProgramacao(n) {
+  if (!temCrono) return null;
+  const S = new Date($('#progIni').value + 'T00:00:00'); if (isNaN(S)) return null;
+  const PG = montarProgramacao(S, n);
+  const pr = renderer.getPixelRatio(), cam0 = camera.position.clone(), alvo0 = controls.target.clone(); renderer.setPixelRatio(1);
+  const imgs = {};
+  try {
+    imgs.geral = imagemProg(id => { const k = PG.elem.get(id); return k === undefined ? null : k === 'feito' ? COR_PROG.feito : corSem(k); }, null);
+    const frenteIds = new Set(PG.linhas.flatMap(a => [...a.ids])); imgs.frentes = frenteIds.size ? imagemProg(id => { const k = PG.elem.get(id); return k === undefined ? null : k === 'feito' ? COR_PROG.feito : corSem(k); }, frenteIds) : null;
+    imgs.sem = PG.per.map((q, i) => {   // fotos de cada período (uma por frente distante): cor = atividades do período, cinza = feito antes, depois oculto
+      const ids = new Set([...PG.elemSem].filter(([, k]) => k.has(i) || (i === 0 && k.has(-1))).map(([id]) => id)); if (!ids.size) return [];
+      const cor = id => ids.has(id) ? (PG.elemSem.get(id).has(-1) && i === 0 ? COR_PROG.atr : corSem(i)) : (PG.elem.get(id) === 'feito' || (typeof PG.elem.get(id) === 'number' && PG.elem.get(id) < i && PG.elem.get(id) >= 0)) ? COR_PROG.feito : null;
+      const gs = frentesEspaciais(ids);
+      return gs.map(g => imagemProg(cor, g, gs.length > 1 ? 900 : 1100, gs.length > 1 ? 560 : 620));
+    });
+  } finally { renderer.setPixelRatio(pr); camera.position.copy(cam0); controls.target.copy(alvo0); tamanho(); aplicarCores(); }
+  ULT_PROG = PG; abrirRelatorio(PG, imgs);
+  if (!/bloqueou/.test($('#progInfo').textContent)) $('#progInfo').textContent = `${PG.linhas.length} atividades na janela de ${dd(PG.S)} a ${dd(new Date(+PG.E - 1))}`;
+  return PG;
+}
+function abrirRelatorio(PG, imgs) {
+  const tit = PG.n === 1 ? 'Programação semanal' : 'Programação Six Week', fimJ = new Date(+PG.E - 1);
+  const leg = (PG.temCampo ? [['Atrasada', COR_PROG.atr]] : []).concat(PG.per.map((q, i) => [PG.n === 1 ? 'Semana' : q.r, corSem(PG.n === 1 ? 0 : i)])).concat([['Feito antes da janela', COR_PROG.feito]]);
+  const legHtml = leg.slice(0, PG.n === 1 ? 3 : 99).map(([r, c]) => `<span class="lg"><i style="background:${c}"></i>${esc(r)}</span>`).join('');
+  const linha = a => `<tr><td><span class="b" style="background:${corSem(a.sem)}">${a.sem < 0 ? 'Atrasada' : PG.n === 1 ? 'Sem.' : 'S' + (a.sem + 1)}</span></td><td>${esc(a.c)}</td><td>${esc(a.n)}</td><td>${esc(a.frente)}</td><td>${dd(a.ps)}</td><td>${dd(a.pe)}</td><td>${esc(a.sit)}${a.campoTxt ? `<br><small>${esc(a.campoTxt)}</small>` : ''}</td><td class="n">${a.nElem}</td>${a.marcas.map((m, i) => `<td class="m">${m ? `<i style="background:${a.sem < 0 && i === 0 ? COR_PROG.atr : corSem(PG.n === 1 ? 0 : i)}"></i>` : ''}</td>`).join('')}</tr>`;
+  const semana = (q, i) => { const grupos = {}; PG.linhas.forEach(a => { const k = a.naSem[i]; if (k) (grupos[k] ||= []).push(a); });
+    const ordem = ['Recuperar atraso', 'Começa', 'Começa e termina', 'Continua', 'Termina']; if (!Object.keys(grupos).length) return '';
+    const fr = [...new Set(PG.linhas.filter(a => a.naSem[i]).map(a => a.frente))];
+    return `<section class="sem"><h2><span class="b" style="background:${corSem(i)}">${q.r}</span> ${dd(q.a)} a ${dd(new Date(+q.b - 1))}</h2>
+      <div class="${imgs.sem[i].length > 1 ? 'imgs' : ''}">${imgs.sem[i].map(u => `<img src="${u}">`).join('')}</div><p class="fr"><b>Frentes:</b> ${fr.map(esc).join(' · ')}</p>
+      ${ordem.filter(k => grupos[k]).map(k => `<h3>${k} (${grupos[k].length})</h3><ul>${grupos[k].map(a => `<li><b>${esc(a.c)}</b> ${esc(a.n)} <small>(${dd(a.ps)}–${dd(a.pe)} · ${a.nElem} elem.)</small></li>`).join('')}</ul>`).join('')}</section>`; };
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(tit)} · ${esc(P.obra.nome)}</title><style>
+    body{font-family:Segoe UI,Arial,sans-serif;color:#0f1f33;margin:24px;font-size:12px}h1{margin:0;font-size:20px;color:#0f2a4a}h2{font-size:15px;margin:18px 0 8px;color:#0f2a4a}h3{font-size:12px;margin:10px 0 4px}
+    .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #2f86de;padding-bottom:8px;margin-bottom:12px}.nota{color:#5b6b80}
+    .lg{display:inline-flex;align-items:center;gap:5px;margin-right:12px}.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+    img{width:100%;border-radius:8px;border:1px solid #e1e8f0;margin:6px 0}.imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border-bottom:1px solid #e1e8f0;padding:4px 5px;text-align:left;vertical-align:top}th{background:#f4f7fb;font-size:11px}
+    td.n{text-align:right}td.m{text-align:center;width:22px}td.m i{display:inline-block;width:14px;height:10px;border-radius:2px}.b{color:#fff;border-radius:5px;padding:1px 6px;font-weight:600;font-size:11px}
+    .sem{page-break-inside:avoid;break-inside:avoid;border-top:1px solid #e1e8f0}.sem img{max-height:420px;object-fit:cover}.fr{margin:4px 0}ul{margin:2px 0 6px 18px;padding:0}
+    .bt{background:#2f86de;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer;margin-left:6px}@media print{.bt{display:none}body{margin:10mm}}</style></head><body>
+    <div class="top"><div><h1>${esc(tit)} — ${esc(P.obra.nome)}</h1><div class="nota">Janela ${dd(PG.S)} a ${dd(fimJ)}/${fimJ.getFullYear()} · ${PG.linhas.length} atividades · cronograma ${esc(C.arquivo || '')} (dados de ${fmtD(dataDados)})${PG.temCampo ? ` · campo até ${fmtD(new Date(PG.ultCampo))}` : ' · sem apontamentos de campo (sem atrasadas)'}</div></div>
+    <div><button class="bt" onclick="print()">Imprimir / PDF</button><button class="bt" onclick="opener.GERADOR4D.baixarExcelProg()">Baixar Excel</button></div></div>
+    <div>${legHtml}</div>
+    <div class="imgs">${imgs.geral ? `<div><b>Vista geral</b><img src="${imgs.geral}"></div>` : ''}${imgs.frentes ? `<div><b>Frentes da janela</b><img src="${imgs.frentes}"></div>` : ''}</div>
+    <h2>Atividades</h2><table><thead><tr><th></th><th>Código</th><th>Atividade</th><th>Frente</th><th>Início</th><th>Fim</th><th>Situação</th><th>Elem.</th>${PG.per.map(q => `<th class="m">${q.r}</th>`).join('')}</tr></thead><tbody>${PG.linhas.map(linha).join('') || '<tr><td colspan="9">nenhuma atividade na janela</td></tr>'}</tbody></table>
+    ${PG.n > 1 ? `<h2>Programação semana a semana</h2>${PG.per.map(semana).join('')}` : ''}
+    <p class="nota">Gerado pelo Gerador 4D em ${new Date().toLocaleString('pt-BR')}. Regra: atividades ligadas ao 3D com execução prevista (tendência) na janela e não concluídas no P6 nem no campo; com apontamentos, também as atrasadas.</p></body></html>`;
+  ULT_REL = html;
+  const w = window.open('', '_blank');
+  if (!w) {   // janela bloqueada: link para abrir com um clique (clique do usuário não é bloqueado)
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    setTimeout(() => { $('#progInfo').innerHTML = `o navegador bloqueou a janela automática — <a href="${url}" target="_blank">abrir o relatório</a> (o botão do Excel funciona por aqui: <a href="#" id="lkExcel">baixar Excel</a>)`; $('#lkExcel').onclick = ev => { ev.preventDefault(); baixarExcelProg(); }; }, 0);
+    return;
+  }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+const XLSX_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/xlsx.mjs';
+async function baixarExcelProg(PG = ULT_PROG, baixar = true) {
+  if (!PG) return null;
+  const X = await import(XLSX_URL), wb = X.utils.book_new(), iso = d => d ? d.toISOString().slice(0, 10) : '';
+  const prog = PG.linhas.map(a => ({ Semana: a.sem < 0 ? 'Atrasada' : PG.n === 1 ? 'Semana' : `S${a.sem + 1}`, Código: a.c, Atividade: a.n, Frente: a.frente, WBS: a.w, Início: iso(a.ps), Fim: iso(a.pe),
+    'Início real': iso(a.as), Situação: a.sit, Campo: a.campoTxt, Elementos: a.nElem, ...Object.fromEntries(PG.per.map((q, i) => [q.r, a.naSem[i]])) }));
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(prog), 'Programação');
+  const el = []; PG.linhas.forEach(a => a.ids.forEach(id => { const e = objetos.get(id).e; el.push({ Elemento: id, Nome: e.nome, Tipo: P.tipos[e.tipo]?.nome || e.tipo, Atividade: a.c, Semana: a.sem < 0 ? 'Atrasada' : `S${a.sem + 1}` }); }));
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(el), 'Elementos');
+  if (PG.n > 1) { const ss = []; PG.per.forEach((q, i) => PG.linhas.forEach(a => a.naSem[i] && ss.push({ Semana: q.r, De: iso(q.a), Até: iso(new Date(+q.b - 1)), Frente: a.frente, O_que: a.naSem[i], Código: a.c, Atividade: a.n })));
+    X.utils.book_append_sheet(wb, X.utils.json_to_sheet(ss), 'Semana a semana'); }
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Obra', P.obra.nome], ['Programação', PG.n === 1 ? 'Semanal' : 'Six Week'], ['Janela', `${iso(PG.S)} a ${iso(new Date(+PG.E - 1))}`],
+    ['Cronograma', C.arquivo || ''], ['Data dos dados', C.dataDados || ''], ['Apontamentos de campo', PG.temCampo ? `até ${iso(new Date(PG.ultCampo))}` : 'não'], ['Gerado em', new Date().toLocaleString('pt-BR')],
+    ['Regra', 'atividades ligadas ao 3D com execução prevista (tendência) na janela e não concluídas no P6 nem no campo; com apontamentos, também as atrasadas']]), 'Parâmetros');
+  const buf = X.write(wb, { bookType: 'xlsx', type: 'array' }), blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  if (baixar) baixar_(blob, `${P.obra.nome.replace(/[^\wÀ-ú-]+/g, '-')}-programacao-${PG.n === 1 ? 'semanal' : 'six-week'}-${iso(PG.S)}.xlsx`);
+  return blob;
+}
+const baixar_ = (blob, nome) => baixar(blob, nome);
+$('#btSemanal').onclick = () => gerarProgramacao(1);
+$('#btSix').onclick = () => gerarProgramacao(6);
+window.GERADOR4D = { frentesEspaciais, relatorio: () => ULT_REL, montarProgramacao, gerarProgramacao, baixarExcelProg, gravar, P, objetos, selecionar, estado: (id, D = dataC, m = modoCrono) => estado(objetos.get(id).e, D, m), vista };
+</script>
+</body>
+</html>

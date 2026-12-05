@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerador 4D · Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0f2a4a;--navy2:#0a1c33;--navy3:#163b66;--acc:#2f86de;--acc2:#1fb5c9;--bg:#e9eef5;--card:#fff;--line:#e1e8f0;--tx:#0f1f33;--tx2:#5b6b80;--tx3:#8a98ab;--ok:#22a05a;--stop:#dc4b4b;--wip:#e8a317;--r:12px}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--tx);background:var(--bg);font-size:14px}
+button,input,select{font:inherit}button{cursor:pointer}
+header{height:58px;background:linear-gradient(100deg,var(--navy2),var(--navy) 55%,var(--navy3));color:#fff;display:flex;align-items:center;gap:12px;padding:0 16px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--acc2),var(--acc) 40%,transparent 85%)}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(140deg,var(--acc2),var(--acc) 55%,#1d5fb3);display:grid;place-items:center}
+.logo svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linejoin:round}
+header b{font-size:16px}header .esp{flex:1}header .quem{font-size:12px;color:#a9bfd8}
+.hb{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:6px 12px;font-weight:600;font-size:12px}
+.hb.on{background:#fff;color:var(--navy)}
+main{max-width:1100px;margin:0 auto;padding:24px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 2px rgba(15,31,51,.05)}
+h1{font-size:20px;margin:0 0 4px;color:var(--navy)}h2{font-size:15px;margin:0 0 10px;color:var(--navy)}
+.sub{color:var(--tx2);margin:0 0 18px}.nota{color:var(--tx3);font-size:12px}
+.entrar{max-width:380px;margin:60px auto}
+label{display:block;font-size:12px;color:var(--tx2);margin:10px 0 4px;font-weight:600}
+input[type=email],input[type=password],input[type=text],input[type=date],select{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff}
+.bt{background:linear-gradient(135deg,var(--acc),#1f6fc4);color:#fff;border:0;border-radius:9px;padding:10px 16px;font-weight:600}
+.bt2{background:#fff;color:var(--navy);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-weight:600}
+.bt2:hover{border-color:var(--acc)}.bt.cheio{width:100%;margin-top:16px}
+.link{background:none;border:0;color:var(--acc);padding:0;font-weight:600}
+.msg{margin-top:12px;font-size:13px}.msg.erro{color:var(--stop)}.msg.ok{color:var(--ok)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.obra{cursor:pointer;transition:transform .12s,box-shadow .12s}.obra:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(10,28,51,.12)}
+.obra b{display:block;font-size:15px;color:var(--navy)}.obra .nota{margin-top:6px}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px}
+.tag.ok{background:#e3f5ea;color:#1d7a45}.tag.no{background:#fde8e8;color:#a32121}.tag.wip{background:#fff3d6;color:#8a5a00}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;color:var(--tx2)}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.linha>div{flex:1;min-width:140px}
+.abas{display:flex;gap:6px;margin-bottom:14px}
+#viewer{position:fixed;inset:58px 0 0 0;background:#fff;display:none}#viewer iframe{width:100%;height:100%;border:0}
+.carregando{padding:40px;text-align:center;color:var(--tx2)}
+.demo{background:#fff3d6;color:#8a5a00;border-bottom:1px solid #f1d58f;padding:6px 16px;font-size:12px;text-align:center}
+[hidden]{display:none!important}
+@media (max-width:640px){header .quem{display:none}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/></svg></div>
+  <b id="marca">Gerador 4D</b>
+  <div class="esp"></div>
+  <span class="quem" id="quem"></span>
+  <button class="hb" id="btVoltar" hidden>← Minhas obras</button>
+  <button class="hb" id="btAdmin" hidden>Administração</button>
+  <button class="hb" id="btSair" hidden>Sair</button>
+</header>
+<div class="demo" id="avisoDemo" hidden>MODO DEMONSTRAÇÃO — só neste computador, com obras de exemplo. Entre com <b>admin@demo</b> ou <b>cliente@demo</b> (senha <b>demo</b>). Para usar de verdade, preencha o config.js com o seu projeto do Supabase.</div>
+
+<main id="telaEntrar" hidden>
+  <div class="card entrar">
+    <h1 id="titEntrar">Entrar</h1><p class="sub">Acesso ao 3D/4D da sua obra.</p>
+    <form id="fEntrar">
+      <label>E-mail</label><input type="email" id="email" required autocomplete="username">
+      <label>Senha</label><input type="password" id="senha" required autocomplete="current-password" minlength="6">
+      <button class="bt cheio" id="btEntrar">Entrar</button>
+    </form>
+    <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="link" id="btModo">Criar acesso</button><button class="link" id="btEsqueci">Esqueci a senha</button></div>
+    <div class="msg" id="msgEntrar"></div>
+  </div>
+</main>
+
+<main id="telaObras" hidden>
+  <h1>Minhas obras</h1><p class="sub" id="subObras"></p>
+  <div class="grade" id="gradeObras"></div>
+</main>
+
+<main id="telaAdmin" hidden>
+  <h1>Administração</h1><p class="sub">Obras, envio do 3D e quem tem acesso. O acesso só vale com o e-mail cadastrado, ativo e dentro da validade.</p>
+  <div class="abas"><button class="hb on" data-aba="obras" style="color:var(--navy);background:#fff">Obras</button><button class="hb" data-aba="usuarios" style="color:var(--navy);background:#e1e8f0">Usuários</button></div>
+  <section id="abaObras">
+    <div class="card" style="margin-bottom:14px"><h2>Nova obra</h2>
+      <div class="linha"><div><label>Código (minúsculas, sem espaço)</label><input type="text" id="nId" placeholder="obra-x-2027"></div>
+        <div><label>Nome</label><input type="text" id="nNome" placeholder="Obra X — Expansão"></div>
+        <div><label>Cliente</label><input type="text" id="nCliente" placeholder="Empresa X"></div>
+        <button class="bt" id="btNova">Criar</button></div><div class="msg" id="msgNova"></div></div>
+    <div id="listaAdmin"></div>
+  </section>
+  <section id="abaUsuarios" hidden><div class="card"><h2>Usuários cadastrados</h2><p class="nota">Quem cria o próprio acesso aparece aqui como cliente, sem ver nenhuma obra até você liberar. Desativar o usuário corta o acesso a todas as obras.</p><div id="listaUsuarios"></div></div></section>
+</main>
+
+<div id="viewer"><iframe id="frame" title="Visualizador 3D/4D"></iframe></div>
+
+<script type="module">
+const CFG = window.G4D_CONFIG || {};
+const DEMO = !CFG.supabaseUrl || !CFG.supabaseAnonKey;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const tam = b => b >= 1e6 ? (b / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+const hoje = () => new Date().toISOString().slice(0, 10);
+const dataBR = s => s ? new Date(s.length === 10 ? s + 'T00:00' : s).toLocaleDateString('pt-BR') : '—';
+$('#marca').textContent = CFG.marca || 'Gerador 4D'; document.title = (CFG.marca || 'Gerador 4D') + ' · Portal';
+
+// ---------- compactação do pacote (obra.json -> .gz no armazenamento) ----------
+async function gzip(texto) { return new Response(new Blob([texto]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); }
+async function gunzip(blob) { return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+
+// ---------- servidor: Supabase (de verdade) ou demonstração (local) ----------
+let B;
+if (DEMO) {
+  const D = CFG.demo, mem = new Map(); let eu = null;
+  const st = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('g4d-demo-' + k)); localStorage.setItem('g4d-demo-' + k, JSON.stringify(v)); } catch (e) { return null; } };
+  const obras = () => st('obras') || D.obras.map(o => ({ ...o, ativa: true, atualizado_em: null }));
+  const acessos = () => st('acessos') || D.acessos;
+  const perfis = () => st('perfis') || D.usuarios.map((u, i) => ({ id: 'u' + i, email: u.email, papel: u.papel, ativo: true, senha: u.senha }));
+  const pode = (o, p) => p.papel === 'admin' || (o.ativa && p.ativo && acessos().some(a => a.obra_id === o.id && a.email === p.email && a.ativo && (!a.validade || a.validade >= hoje())));
+  B = {
+    async atual() { const e = sessionStorage.getItem('g4d-demo-eu'); eu = e ? perfis().find(p => p.email === e) || null : null; return eu; },
+    async entrar(email, senha) { const p = perfis().find(p => p.email === email.toLowerCase() && p.senha === senha); if (!p) throw new Error('E-mail ou senha incorretos'); sessionStorage.setItem('g4d-demo-eu', p.email); return (eu = p); },
+    async cadastrar(email, senha) { const ps = perfis(); if (ps.some(p => p.email === email.toLowerCase())) throw new Error('Este e-mail já tem acesso'); ps.push({ id: 'u' + ps.length, email: email.toLowerCase(), papel: 'cliente', ativo: true, senha }); st('perfis', ps); return 'Acesso criado. Entre com o e-mail e a senha.'; },
+    async esqueci() { return 'No modo demonstração não há e-mail: use a senha demo.'; },
+    async sair() { sessionStorage.removeItem('g4d-demo-eu'); eu = null; },
+    async obras() { return eu.papel === 'admin' ? obras() : obras().filter(o => pode(o, eu)); },
+    async pacote(o) { if (!pode(o, eu)) throw new Error('Sem acesso a esta obra');
+      if (mem.has(o.id)) return JSON.parse(await gunzip(mem.get(o.id)));
+      const d = obras().find(x => x.id === o.id); if (!d.arquivo) throw new Error('Esta obra ainda não tem o 3D enviado'); return (await fetch(d.arquivo)).json(); },
+    async salvarObra(o) { const os = obras(), i = os.findIndex(x => x.id === o.id); if (i >= 0) os[i] = { ...os[i], ...o }; else os.push({ ativa: true, ...o }); st('obras', os); },
+    async excluirObra(id) { st('obras', obras().filter(o => o.id !== id)); st('acessos', acessos().filter(a => a.obra_id !== id)); },
+    async enviarPacote(id, gz, tam) { mem.set(id, gz); await this.salvarObra({ id, atualizado_em: new Date().toISOString(), tamanho: tam }); },
+    async acessos(id) { return acessos().filter(a => a.obra_id === id); },
+    async salvarAcesso(a) { const as = acessos().filter(x => !(x.obra_id === a.obra_id && x.email === a.email)); as.push(a); st('acessos', as); },
+    async removerAcesso(id, email) { st('acessos', acessos().filter(x => !(x.obra_id === id && x.email === email))); },
+    async usuarios() { return perfis(); },
+    async ativarUsuario(id, ativo) { const ps = perfis(); ps.find(p => p.id === id).ativo = ativo; st('perfis', ps); },
+  };
+} else {
+  const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+  const sb = createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+  const ok = r => { if (r.error) throw new Error(r.error.message); return r.data; };
+  const perfil = async () => { const u = (await sb.auth.getUser()).data.user; if (!u) return null;
+    const p = (await sb.from('perfis').select('*').eq('id', u.id).maybeSingle()).data; return p || { id: u.id, email: u.email, papel: 'cliente', ativo: true }; };
+  B = {
+    atual: perfil,
+    async entrar(email, senha) { ok(await sb.auth.signInWithPassword({ email, password: senha })); return perfil(); },
+    async cadastrar(email, senha) { ok(await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: location.href.split('#')[0] } })); return 'Acesso criado. Confirme pelo link enviado ao seu e-mail e depois entre. O responsável pela obra libera o 3D para o seu e-mail.'; },
+    async esqueci(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] })); return 'Enviamos um link para trocar a senha.'; },
+    async sair() { await sb.auth.signOut(); },
+    async obras() { return ok(await sb.from('obras').select('*').order('nome')); },
+    async pacote(o) { const blob = ok(await sb.storage.from('pacotes').download(`${o.id}/obra.json.gz`)); return JSON.parse(await gunzip(blob)); },
+    async salvarObra(o) { ok(await sb.from('obras').upsert(o)); },
+    async excluirObra(id) { await sb.storage.from('pacotes').remove([`${id}/obra.json.gz`]); ok(await sb.from('obras').delete().eq('id', id)); },
+    async enviarPacote(id, gz, tam) { ok(await sb.storage.from('pacotes').upload(`${id}/obra.json.gz`, gz, { upsert: true, contentType: 'application/gzip' }));
+      ok(await sb.from('obras').update({ atualizado_em: new Date().toISOString(), tamanho: tam }).eq('id', id)); },
+    async acessos(id) { return ok(await sb.from('acessos').select('*').eq('obra_id', id).order('email')); },
+    async salvarAcesso(a) { ok(await sb.from('acessos').upsert(a)); },
+    async removerAcesso(id, email) { ok(await sb.from('acessos').delete().eq('obra_id', id).eq('email', email)); },
+    async usuarios() { return ok(await sb.from('perfis').select('*').order('email')); },
+    async ativarUsuario(id, ativo) { ok(await sb.from('perfis').update({ ativo }).eq('id', id)); },
+  };
+  // link de troca de senha (volta do e-mail): pede a senha nova
+  sb.auth.onAuthStateChange(async ev => { if (ev === 'PASSWORD_RECOVERY') { const n = prompt('Nova senha (mínimo 6 caracteres):'); if (n) { const r = await sb.auth.updateUser({ password: n }); alert(r.error ? r.error.message : 'Senha trocada.'); } } });
+}
+$('#avisoDemo').hidden = !DEMO;
+
+// ---------- telas ----------
+let EU = null, cadastro = false;
+function tela(id) { ['#telaEntrar', '#telaObras', '#telaAdmin'].forEach(t => $(t).hidden = t !== id); $('#viewer').style.display = 'none';
+  $('#btVoltar').hidden = id === '#telaObras' || !EU; $('#btAdmin').hidden = !EU || EU.papel !== 'admin' || id === '#telaAdmin'; $('#btSair').hidden = !EU;
+  $('#quem').textContent = EU ? `${EU.email}${EU.papel === 'admin' ? ' · administrador' : ''}` : ''; }
+async function inicio() { EU = await B.atual(); if (!EU) return tela('#telaEntrar'); if (EU.ativo === false) { await B.sair(); EU = null; tela('#telaEntrar'); $('#msgEntrar').className = 'msg erro'; $('#msgEntrar').textContent = 'Acesso desativado. Fale com o responsável pela sua obra.'; return; } mostrarObras(); }
+$('#btModo').onclick = () => { cadastro = !cadastro; $('#titEntrar').textContent = cadastro ? 'Criar acesso' : 'Entrar'; $('#btEntrar').textContent = cadastro ? 'Criar acesso' : 'Entrar'; $('#btModo').textContent = cadastro ? 'Já tenho acesso' : 'Criar acesso'; $('#msgEntrar').textContent = ''; };
+$('#fEntrar').onsubmit = async ev => { ev.preventDefault(); const m = $('#msgEntrar'); m.className = 'msg'; m.textContent = 'Aguarde…';
+  try { if (cadastro) { m.className = 'msg ok'; m.textContent = await B.cadastrar($('#email').value.trim(), $('#senha').value); $('#btModo').click(); return; }
+    EU = await B.entrar($('#email').value.trim(), $('#senha').value); m.textContent = ''; inicio(); }
+  catch (e) { m.className = 'msg erro'; m.textContent = e.message.includes('Invalid login') ? 'E-mail ou senha incorretos' : e.message; } };
+$('#btEsqueci').onclick = async () => { const m = $('#msgEntrar'), em = $('#email').value.trim(); if (!em) { m.className = 'msg erro'; m.textContent = 'Escreva o seu e-mail acima.'; return; }
+  try { m.className = 'msg ok'; m.textContent = await B.esqueci(em); } catch (e) { m.className = 'msg erro'; m.textContent = e.message; } };
+$('#btSair').onclick = async () => { await B.sair(); EU = null; tela('#telaEntrar'); };
+$('#btVoltar').onclick = () => mostrarObras();
+$('#btAdmin').onclick = () => mostrarAdmin();
+
+async function mostrarObras() {
+  tela('#telaObras'); $('#gradeObras').innerHTML = '<div class="carregando">carregando…</div>';
+  try {
+    const os = await B.obras();
+    $('#subObras').textContent = os.length ? 'Clique numa obra para abrir o 3D/4D.' : '';
+    $('#gradeObras').innerHTML = os.length ? os.map(o => `<div class="card obra" data-id="${esc(o.id)}"><b>${esc(o.nome)}</b><span class="nota">${esc(o.cliente || '')}</span>
+      <div class="nota">${o.atualizado_em ? `atualizado em ${dataBR(o.atualizado_em)}` : o.arquivo ? '3D de exemplo' : 'aguardando o envio do 3D'}${o.ativa === false ? ' · <span class="tag no">desativada</span>' : ''}</div></div>`).join('')
+      : `<div class="card"><b>Nenhuma obra liberada para ${esc(EU.email)}.</b><p class="nota">Peça ao responsável pela obra para liberar o acesso para este e-mail.</p></div>`;
+    $$('#gradeObras [data-id]').forEach(c => c.onclick = () => abrirObra(os.find(o => o.id === c.dataset.id)));
+  } catch (e) { $('#gradeObras').innerHTML = `<div class="card msg erro">${esc(e.message)}</div>`; }
+}
+
+let TPL = null, urlAtual = null;
+async function abrirObra(o) {
+  $('#viewer').style.display = 'block'; ['#telaObras', '#telaAdmin'].forEach(t => $(t).hidden = true); $('#btVoltar').hidden = false;
+  const fr = $('#frame'); fr.srcdoc = `<div style="font:15px Inter,Segoe UI,sans-serif;color:#5b6b80;padding:60px;text-align:center">carregando o 3D de <b>${esc(o.nome)}</b>…</div>`;
+  try {
+    TPL ||= await (await fetch('visualizador.html', { cache: 'no-cache' })).text();
+    const P = await B.pacote(o);
+    const html = TPL.replace('__TITULO__', () => esc(o.nome) + ' · 3D/4D').replace('__OBRA__', () => JSON.stringify(P).replace(/</g, '\\u003c'));
+    if (urlAtual) URL.revokeObjectURL(urlAtual);
+    urlAtual = URL.createObjectURL(new Blob([html], { type: 'text/html' })); fr.removeAttribute('srcdoc'); fr.src = urlAtual;
+  } catch (e) { fr.srcdoc = `<div style="font:15px Inter,Segoe UI,sans-serif;color:#a32121;padding:60px;text-align:center">${esc(e.message)}</div>`; }
+}
+
+// ---------- administração ----------
+$$('[data-aba]').forEach(b => b.onclick = () => { $$('[data-aba]').forEach(x => x.style.background = x === b ? '#fff' : '#e1e8f0'); $('#abaObras').hidden = b.dataset.aba !== 'obras'; $('#abaUsuarios').hidden = b.dataset.aba !== 'usuarios'; if (b.dataset.aba === 'usuarios') listarUsuarios(); });
+async function mostrarAdmin() { tela('#telaAdmin'); listarObrasAdmin(); }
+$('#btNova').onclick = async () => {
+  const id = $('#nId').value.trim().toLowerCase(), m = $('#msgNova'); m.className = 'msg erro';
+  if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(id)) { m.textContent = 'Código: só minúsculas, números e hífen (ex.: obra-x-2027).'; return; }
+  if (!$('#nNome').value.trim()) { m.textContent = 'Informe o nome da obra.'; return; }
+  try { await B.salvarObra({ id, nome: $('#nNome').value.trim(), cliente: $('#nCliente').value.trim(), ativa: true }); m.className = 'msg ok'; m.textContent = 'Obra criada. Envie o 3D e libere os acessos abaixo.'; ['#nId', '#nNome', '#nCliente'].forEach(x => $(x).value = ''); listarObrasAdmin(); }
+  catch (e) { m.textContent = e.message; } };
+async function listarObrasAdmin() {
+  const box = $('#listaAdmin'); box.innerHTML = '<div class="carregando">carregando…</div>';
+  try {
+    const os = await B.obras(); const blocos = [];
+    for (const o of os) {
+      const as = await B.acessos(o.id);
+      const st = a => !a.ativo ? '<span class="tag no">desativado</span>' : a.validade && a.validade < hoje() ? '<span class="tag no">vencido</span>' : '<span class="tag ok">ativo</span>';
+      blocos.push(`<div class="card" style="margin-bottom:14px" data-obra="${esc(o.id)}">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><h2 style="margin:0">${esc(o.nome)} ${o.ativa === false ? '<span class="tag no">desativada</span>' : ''}</h2>
+          <span class="nota">${esc(o.id)} · ${esc(o.cliente || 'sem cliente')} · ${o.atualizado_em ? `3D enviado em ${new Date(o.atualizado_em).toLocaleString('pt-BR')}${o.tamanho ? ` (${tam(o.tamanho)})` : ''}` : o.arquivo ? '3D de exemplo (local)' : '<b>3D ainda não enviado</b>'}</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="bt2" data-acao="abrir">Abrir</button><button class="bt2" data-acao="enviar">Enviar 3D (obra.json)</button>
+            <button class="bt2" data-acao="ativa">${o.ativa === false ? 'Reativar obra' : 'Desativar obra'}</button><button class="bt2" data-acao="excluir" style="color:var(--stop)">Excluir</button>
+            <input type="file" accept=".json" hidden data-arq></div></div>
+        <table style="margin-top:10px"><thead><tr><th>E-mail com acesso</th><th>Situação</th><th>Validade</th><th>Observação</th><th></th></tr></thead><tbody>
+          ${as.map(a => `<tr data-email="${esc(a.email)}"><td>${esc(a.email)}</td><td>${st(a)}</td><td>${a.validade ? dataBR(a.validade) : 'sem prazo'}</td><td class="nota">${esc(a.observacao || '')}</td>
+            <td style="text-align:right;white-space:nowrap"><button class="bt2" data-acao="alternar">${a.ativo ? 'Desativar' : 'Ativar'}</button> <button class="bt2" data-acao="remover">Remover</button></td></tr>`).join('') || '<tr><td colspan="5" class="nota">ninguém tem acesso ainda</td></tr>'}
+        </tbody></table>
+        <div class="linha" style="margin-top:10px"><div><label>Liberar para o e-mail</label><input type="email" data-novo-email placeholder="pessoa@empresa.com"></div>
+          <div style="max-width:170px"><label>Validade (pagamento até)</label><input type="date" data-novo-val></div>
+          <div><label>Observação</label><input type="text" data-novo-obs placeholder="ex.: plano mensal"></div><button class="bt" data-acao="liberar">Liberar</button></div>
+        <div class="msg" data-msg></div></div>`);
+    }
+    box.innerHTML = blocos.join('') || '<div class="card nota">Nenhuma obra ainda.</div>';
+    $$('#listaAdmin [data-obra]').forEach(card => {
+      const o = os.find(x => x.id === card.dataset.obra), msg = card.querySelector('[data-msg]'), aviso = (t, ok) => { msg.className = 'msg ' + (ok ? 'ok' : 'erro'); msg.textContent = t; };
+      card.querySelectorAll('[data-acao]').forEach(b => b.onclick = async () => {
+        const acao = b.dataset.acao, linha = b.closest('tr');
+        try {
+          if (acao === 'abrir') return abrirObra(o);
+          if (acao === 'enviar') return card.querySelector('[data-arq]').click();
+          if (acao === 'ativa') { await B.salvarObra({ id: o.id, ativa: o.ativa === false }); return listarObrasAdmin(); }
+          if (acao === 'excluir') { if (!confirm(`Excluir a obra "${o.nome}" e o 3D dela? Os acessos também saem. Não dá para desfazer.`)) return; await B.excluirObra(o.id); return listarObrasAdmin(); }
+          if (acao === 'liberar') {
+            const em = card.querySelector('[data-novo-email]').value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$|^\S+@demo$/.test(em)) return aviso('Informe um e-mail válido.');
+            await B.salvarAcesso({ obra_id: o.id, email: em, ativo: true, validade: card.querySelector('[data-novo-val]').value || null, observacao: card.querySelector('[data-novo-obs]').value.trim() || null }); return listarObrasAdmin(); }
+          if (acao === 'alternar') { const as = await B.acessos(o.id), a = as.find(x => x.email === linha.dataset.email); await B.salvarAcesso({ ...a, ativo: !a.ativo }); return listarObrasAdmin(); }
+          if (acao === 'remover') { await B.removerAcesso(o.id, linha.dataset.email); return listarObrasAdmin(); }
+        } catch (e) { aviso(e.message); }
+      });
+      card.querySelector('[data-arq]').onchange = async ev => {
+        const f = ev.target.files[0]; if (!f) return;
+        try { aviso('lendo e conferindo o arquivo…', true); const txt = await f.text(); const P = JSON.parse(txt);
+          if (P.formato !== 'pacote-obra-4d') throw new Error('Este arquivo não é um obra.json do Gerador 4D.');
+          aviso(`enviando (${P.elementos.length} elementos)…`, true); const gz = await gzip(txt); await B.enviarPacote(o.id, gz, gz.size);
+          aviso(`3D enviado: ${P.elementos.length} elementos, ${tam(gz.size)} compactado.`, true); setTimeout(listarObrasAdmin, 1200);
+        } catch (e) { aviso(e.message); } ev.target.value = ''; };
+    });
+  } catch (e) { box.innerHTML = `<div class="card msg erro">${esc(e.message)}</div>`; }
+}
+async function listarUsuarios() {
+  const box = $('#listaUsuarios'); box.innerHTML = '<div class="carregando">carregando…</div>';
+  try { const us = await B.usuarios();
+    box.innerHTML = `<table><thead><tr><th>E-mail</th><th>Papel</th><th>Situação</th><th></th></tr></thead><tbody>${us.map(u => `<tr><td>${esc(u.email)}</td><td>${u.papel === 'admin' ? 'administrador' : 'cliente'}</td><td>${u.ativo ? '<span class="tag ok">ativo</span>' : '<span class="tag no">desativado</span>'}</td>
+      <td style="text-align:right">${u.id === EU.id ? '<span class="nota">você</span>' : `<button class="bt2" data-u="${esc(u.id)}" data-a="${u.ativo ? 0 : 1}">${u.ativo ? 'Desativar' : 'Ativar'}</button>`}</td></tr>`).join('')}</tbody></table>`;
+    $$('#listaUsuarios [data-u]').forEach(b => b.onclick = async () => { await B.ativarUsuario(b.dataset.u, b.dataset.a === '1'); listarUsuarios(); });
+  } catch (e) { box.innerHTML = `<div class="msg erro">${esc(e.message)}</div>`; }
+}
+inicio();
+</script>
+</body>
+</html>
