@@ -104,6 +104,8 @@ details summary{cursor:pointer;color:var(--tx2);font-size:12px;font-weight:600;m
   <div class="card" style="margin-bottom:14px">
     <h2>1 · Arquivos do projeto</h2>
     <label class="solta" id="gSolta"><input type="file" id="gArq" accept=".ifc,.dwg,.dxf" multiple hidden><b>Clique para escolher</b> ou arraste os arquivos para cá<div class="nota" style="margin-top:6px">Modelo BIM: IFC2x3, IFC4 ou IFC4x3 · Desenho CAD: DWG ou DXF (plantas) · um tipo por vez</div></label>
+    <div class="nota" id="gResArqs" hidden style="margin:10px 0 4px"></div>
+    <label id="gSoUltLbl" hidden><input type="checkbox" id="gSoUltima" checked> usar só o arquivo mais recente de cada desenho (cópias "(2)" e revisões repetidas ficam de fora)</label>
     <table class="arqs" id="gTab" hidden><thead><tr><th>Arquivo</th><th>Tamanho</th><th>Disciplina</th><th></th></tr></thead><tbody></tbody></table>
     <details><summary>Opções</summary>
       <div class="linha"><div><label>Nome da obra no 3D</label><input type="text" id="gNome"></div><div><label>Subtítulo</label><input type="text" id="gSub" placeholder="ex.: Torre A · revisão 03"></div></div>
@@ -125,7 +127,7 @@ details summary{cursor:pointer;color:var(--tx2);font-size:12px;font-weight:600;m
   <div class="card" style="margin-bottom:14px">
     <h2 id="gTitGerar">2 · Gerar</h2>
     <button class="bt" id="gGerar" disabled>Gerar o 3D</button>
-    <div id="gAnda" hidden style="margin-top:14px"><div class="passo"><span class="gira"></span><span id="gEtapa"></span></div><div class="log" id="gLog"></div></div>
+    <div id="gAnda" hidden style="margin-top:14px"><div class="passo"><span class="gira"></span><span id="gEtapa"></span><button class="bt2" id="gParar" style="margin-left:auto">Parar</button></div><div class="log" id="gLog"></div></div>
     <div class="msg" id="gMsg"></div>
     <div id="gPronto" hidden style="margin-top:14px"><div class="passo" style="color:var(--ok)" id="gResumo"></div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="bt2" id="gVer">Ver o 3D gerado</button><button class="bt" id="gSalvar">Salvar na obra</button><button class="bt2" id="gBaixar">Baixar obra.json</button></div>
@@ -334,15 +336,18 @@ async function listarUsuarios() {
 }
 // ---------- gerar o 3D no navegador (leitores do Gerador rodando no Pyodide, em segundo plano) ----------
 // IFC -> ler_ifc.py · DWG -> DXF (LibreDWG, módulo separado) -> ler_dxf.py, com as regras montadas pela tabela "o que é cada parte"
-let G = { obra: null, arqs: [], json: null, P: null }, W = null, WD = null, gerando = false;
+// Desenhos CAD são lidos EM LOTES (um DXF é várias vezes maior que o DWG; centenas de arquivos não cabem juntos na memória)
+let G = { obra: null, arqs: [], json: null, P: null }, W = null, gerando = false;
+const LOTE_BYTES = 25e6, TROCA_CONVERSOR = 40, MAX_LINHAS_ARQ = 150, MAX_LINHAS_GRUPO = 300;
 const DISC = [[/ARQ|ARCH/i, 'Arquitetura'], [/EST|STRU/i, 'Estrutura'], [/FUND|FOUND/i, 'Fundações'], [/HID|PLUMB|SANIT/i, 'Hidrossanitário'],
   [/ELE|ELEC/i, 'Elétrica'], [/HVAC|AVAC|CLIM|MEC/i, 'Climatização'], [/LAND|PAIS|TERR/i, 'Paisagismo / terreno'], [/INC|FIRE/i, 'Incêndio']];
 const ext = n => (n.match(/\.(\w+)$/) || [])[1]?.toLowerCase();
-const discAuto = n => (DISC.find(([rx]) => rx.test(n.replace(/\.\w+$/, ''))) || [0, n.replace(/\.\w+$/, '')])[1];
+const discAuto = n => (DISC.find(([rx]) => rx.test(n.replace(/\.\w+$/, ''))) || [0, 'Projeto'])[1];
+const seguro = n => n.replace(/[^\w.\- ]+/g, '_');   // mesmo nome que o worker grava
 // categorias do desenho CAD: nome, plural, família, cor e cotas padrão (EL, m) [Decisão: valores típicos, o usuário ajusta]
 const CAT = {
   ignorar: { n: '— ignorar —' },
-  estaca: { n: 'Estaca', pl: 'Estacas', fam: 'estaca', cor: '#6b7a8f', z0: -15, z1: 0, d: 0.5, rx: /ESTAC|STAKE|PILE/i },
+  estaca: { n: 'Estaca', pl: 'Estacas', fam: 'estaca', cor: '#6b7a8f', z0: -15, z1: 0, d: 0.5, rx: /ESTACA|STAKE|PILE/i },
   bloco: { n: 'Bloco / sapata', pl: 'Blocos e sapatas', fam: 'fundacao', cor: '#92400e', z0: -1.5, z1: 0, d: 1.5, rx: /BLOC|SAPAT|FOOT|FUND/i },
   pilar: { n: 'Pilar', pl: 'Pilares', fam: 'estrutura', cor: '#7d8794', z0: 0, z1: 3, d: 0.4, rx: /PILAR|COLUN|COLUMN/i },
   viga: { n: 'Viga', pl: 'Vigas', fam: 'estrutura', cor: '#7fa6c9', z0: 2.6, z1: 3, d: 0.2, rx: /VIGA|BEAM/i },
@@ -354,13 +359,26 @@ const CAT = {
   outro: { n: 'Elemento', pl: 'Outros elementos', fam: 'outros', cor: '#9aa4ae', z0: 0, z1: 1, d: 0.3 },
 };
 const FATOR = { mm: 0.001, cm: 0.01, m: 1 };
-const descGrupo = x => x.tipoGrupo === 'bloco' ? `Bloco «${x.bloco}»${x.comAtributo ? ` · com código (${(x.exemplos || []).slice(0, 3).join(', ')}…)` : ''}`
+const descGrupo = x => (x.tipoGrupo === 'bloco' ? `Bloco «${x.bloco}»${x.comAtributo ? ` · com código (${(x.exemplos || []).slice(0, 3).join(', ')}…)` : ''}`
   : x.tipoGrupo === 'circulo' ? `Círculos Ø${String(x.diametro).replace('.', ',')} (unid. do desenho) · camada «${x.camada}»`
-  : x.tipoGrupo === 'fechada' ? `Polilinhas fechadas · camada «${x.camada}»` : x.tipoGrupo === 'hachura' ? `Hachuras · camada «${x.camada}»` : `Linhas · camada «${x.camada}»`;
+  : x.tipoGrupo === 'fechada' ? `Polilinhas fechadas · camada «${x.camada}»` : x.tipoGrupo === 'hachura' ? `Hachuras · camada «${x.camada}»` : `Linhas · camada «${x.camada}»`)
+  + (G.inv && G.inv.arquivos.length > 1 ? ` · em ${x.arquivos.length} arquivo(s)` : '');
 const sugere = x => { const nome = (x.bloco || '') + ' ' + (x.camada || '') + ' ' + (x.camadas || []).join(' ');
   if (String(x.bloco || '').startsWith('*')) return 'ignorar';
   return Object.keys(CAT).find(k => CAT[k].rx && CAT[k].rx.test(nome)) || 'ignorar'; };
 const modo = () => G.arqs.length ? (ext(G.arqs[0].file.name) === 'ifc' ? 'ifc' : 'cad') : null;
+const mediana = v => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+
+// mesmo desenho em vários arquivos (cópia "(2)", revisões 0 / R00-B / A...): fica o arquivo modificado por último
+// [Interpretação: a data do arquivo é o critério mais seguro; a ordem das letras/números de revisão muda de empresa para empresa]
+const chaveDesenho = n => n.replace(/\.\w+$/, '').replace(/\s*\(\d+\)$/, '').replace(/[-_ ](R\d+[-_][A-Z]\d?|R\d+|\d{1,2}|[A-Z]{1,2}\d?)$/i, '').trim().toUpperCase();
+function usados() {
+  if (modo() !== 'cad' || !$('#gSoUltima').checked) return G.arqs;
+  const m = new Map(), copia = a => /\(\d+\)\.\w+$/.test(a.file.name);
+  for (const a of G.arqs) { const k = chaveDesenho(a.file.name), b = m.get(k);
+    if (!b || a.file.lastModified > b.file.lastModified || (a.file.lastModified === b.file.lastModified && copia(b) && !copia(a))) m.set(k, a); }
+  return G.arqs.filter(a => m.get(chaveDesenho(a.file.name)) === a);
+}
 
 async function mostrarGerar(o) {
   if (G.obra?.id !== o.id) { G = { obra: o, arqs: [], json: null, P: null, inv: null, mapa: {}, unidade: null, perfil: '' };
@@ -370,10 +388,21 @@ async function mostrarGerar(o) {
   desenharArqs(); desenharMapa();
 }
 function desenharArqs() {
-  const tb = $('#gTab tbody'), md = modo(); $('#gTab').hidden = !G.arqs.length;
-  tb.innerHTML = G.arqs.map((a, i) => `<tr><td>${esc(a.file.name)}${a.dxf ? ' <span class="tag ok">convertido</span>' : ''}</td><td class="nota">${tam(a.file.size)}</td><td><input type="text" data-disc="${i}" value="${esc(a.disc)}"></td><td style="text-align:right"><button class="bt2" data-tira="${i}">Tirar</button></td></tr>`).join('');
+  const tb = $('#gTab tbody'), md = modo(), us = new Set(usados()); $('#gTab').hidden = !G.arqs.length;
+  const fora = G.arqs.length - us.size, desenhos = new Set(G.arqs.map(a => chaveDesenho(a.file.name))).size;
+  $('#gSoUltLbl').hidden = md !== 'cad' || desenhos === G.arqs.length;
+  $('#gResArqs').hidden = G.arqs.length < 2;
+  $('#gResArqs').innerHTML = `<b>${G.arqs.length} arquivo(s)</b> · ${tam(G.arqs.reduce((s, a) => s + a.file.size, 0))}` + (md === 'cad' ? ` · ${desenhos} desenho(s) diferente(s)` : '')
+    + (fora ? ` · <b>${fora}</b> cópia(s) ou revisão(ões) repetida(s) ficam de fora` : '')
+    + (md === 'cad' && us.size > 60 ? ` · a leitura de muitos desenhos demora (cerca de 2 a 5 s por arquivo) — se puder, escolha só as plantas que mostram as peças` : '');
+  const linhas = G.arqs.slice(0, MAX_LINHAS_ARQ).map((a, i) => { const ok = us.has(a);
+    return `<tr style="${ok ? '' : 'opacity:.45'}"><td>${esc(a.file.name)}${ok ? '' : ' <span class="tag no">fora: versão repetida</span>'}${a.erro ? ' <span class="tag no">não lido</span>' : ''}</td><td class="nota">${tam(a.file.size)}</td><td><input type="text" data-disc="${i}" value="${esc(a.disc)}"></td><td style="text-align:right"><button class="bt2" data-tira="${i}">Tirar</button></td></tr>`; });
+  if (G.arqs.length > MAX_LINHAS_ARQ) linhas.push(`<tr><td colspan="4" class="nota">… e mais ${G.arqs.length - MAX_LINHAS_ARQ} arquivo(s) <button class="bt2" id="gTiraTodos" style="margin-left:8px">Tirar todos</button></td></tr>`);
+  else if (G.arqs.length > 1) linhas.push(`<tr><td colspan="4" style="text-align:right"><button class="bt2" id="gTiraTodos">Tirar todos</button></td></tr>`);
+  tb.innerHTML = linhas.join('');
   $$('#gTab [data-disc]').forEach(x => x.oninput = () => G.arqs[+x.dataset.disc].disc = x.value);
   $$('#gTab [data-tira]').forEach(x => x.onclick = () => { G.arqs.splice(+x.dataset.tira, 1); G.inv = null; G.json = null; desenharArqs(); desenharMapa(); });
+  if ($('#gTiraTodos')) $('#gTiraTodos').onclick = () => { G.arqs = []; G.inv = null; G.json = null; desenharArqs(); desenharMapa(); };
   $('#gCad').hidden = md !== 'cad'; $$('[data-so="ifc"]').forEach(x => x.hidden = md === 'cad');
   $('#gTitGerar').textContent = md === 'cad' ? '3 · Gerar' : '2 · Gerar';
   $('#gGerar').disabled = !G.arqs.length || gerando || (md === 'cad' && !G.inv);
@@ -391,59 +420,118 @@ function addArqs(fs) {
   G.json = null; G.inv = null; desenharArqs(); desenharMapa();
 }
 $('#gArq').onchange = ev => { addArqs([...ev.target.files]); ev.target.value = ''; };
+$('#gSoUltima').onchange = () => { G.inv = null; G.json = null; desenharArqs(); desenharMapa(); };
 const solta = $('#gSolta');
 ['dragenter', 'dragover'].forEach(t => solta.addEventListener(t, ev => { ev.preventDefault(); solta.classList.add('sobre'); }));
 ['dragleave', 'drop'].forEach(t => solta.addEventListener(t, ev => { ev.preventDefault(); solta.classList.remove('sobre'); }));
 solta.addEventListener('drop', ev => addArqs([...ev.dataTransfer.files]));
 
 // trabalhadores em segundo plano + andamento na tela
-const log = t => { const l = $('#gLog'); l.textContent += t + '\n'; l.scrollTop = 1e9; };
-function inicioTrabalho(etapa) { $('#gMsg').textContent = ''; $('#gLog').textContent = ''; gerando = true; $('#gAnda').hidden = false; $('#gEtapa').textContent = etapa; desenharArqs(); }
+const log = t => { const l = $('#gLog'); l.textContent += t + '\n'; if (l.textContent.length > 60000) l.textContent = l.textContent.slice(-40000); l.scrollTop = 1e9; };
+function inicioTrabalho(etapa) { $('#gMsg').textContent = ''; $('#gLog').textContent = ''; gerando = true; G.parar = false; $('#gAnda').hidden = false; $('#gEtapa').textContent = etapa; desenharArqs(); }
 function fimTrabalho() { gerando = false; $('#gAnda').hidden = true; desenharArqs(); }
+$('#gParar').onclick = () => { G.parar = true; $('#gEtapa').textContent = 'Parando ao fim do arquivo atual…'; };
 function pedir(msg, transf) {
   W ||= new Worker('gerador/worker.js');
   return new Promise((ok, falha) => {
     W.onmessage = ev => { const m = ev.data;
-      if (m.tipo === 'log') log(m.texto); else if (m.tipo === 'etapa') $('#gEtapa').textContent = m.texto;
+      if (m.tipo === 'log') log(m.texto); else if (m.tipo === 'etapa') { if (!G.emLote) $('#gEtapa').textContent = m.texto; }
       else if (m.tipo === 'erro') falha(new Error(m.texto)); else ok(m); };
-    W.onerror = ev => falha(new Error(ev.message || 'falha no gerador'));
+    W.onerror = ev => { W.terminate(); W = null; falha(new Error(ev.message || 'falha no gerador')); };
     W.postMessage(msg, transf || []);
   });
 }
-async function dxfDe(a) {   // DWG -> DXF (uma vez por arquivo) ou o próprio DXF
-  if (a.dxf) return a.dxf.slice(0);
-  if (ext(a.file.name) === 'dxf') return a.file.arrayBuffer();
-  $('#gEtapa').textContent = `Convertendo ${a.file.name} (DWG → DXF)…`;
-  WD ||= new Worker('gerador/dwg_worker.js', { type: 'module' });
-  const dados = await a.file.arrayBuffer();
-  const r = await new Promise((ok, falha) => { WD.onmessage = ev => ok(ev.data); WD.onerror = ev => falha(new Error(ev.message || 'falha no conversor de DWG')); WD.postMessage({ nome: a.file.name, dados }, [dados]); });
-  if (!r.ok) throw new Error(`${a.file.name}: ${r.erro}`);
-  log(`${a.file.name}: convertido para DXF (${tam(r.dxf.byteLength)})`); a.dxf = r.dxf; return a.dxf.slice(0);
+// preparo dos desenhos (DWG->DXF, enxugar, inventário) em vários workers ao mesmo tempo, um por núcleo livre
+const NPREP = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 2)), POOL = [], ESPERA = [];
+const novoPrep = () => new Worker('gerador/dwg_worker.js', { type: 'module' });
+function pegar() {
+  const s = POOL.find(s => s.livre); if (s) { s.livre = false; return Promise.resolve(s); }
+  if (POOL.length < NPREP) { const s = { w: novoPrep(), n: 0, livre: false }; POOL.push(s); return Promise.resolve(s); }
+  return new Promise(r => ESPERA.push(r));
 }
-const falhou = (e, onde) => { const m = $('#gMsg'); m.className = 'msg erro'; m.textContent = `${onde}: ${e.message}`; if (W && /falha no gerador/.test(e.message)) { W.terminate(); W = null; } };
-
-// ---- CAD: ler o desenho e classificar os grupos ----
-$('#gLer').onclick = async () => {
-  inicioTrabalho('Preparando…');
+function soltar(s) {
+  if (s.n >= TROCA_CONVERSOR) { s.w.terminate(); s.w = novoPrep(); s.n = 0; }   // devolve a memória do conversor de tempos em tempos
+  const r = ESPERA.shift(); if (r) r(s); else s.livre = true;
+}
+async function preparar1(a, modo) {
+  const s = await pegar(); s.n++;
   try {
-    const arquivos = []; for (const a of G.arqs) arquivos.push({ nome: a.file.name.replace(/\.dwg$/i, '.dxf'), dados: await dxfDe(a) });
-    const r = await pedir({ tipo: 'inventario', arquivos }, arquivos.map(a => a.dados));
-    G.inv = JSON.parse(r.json);
-    const tamMax = Math.max(...G.inv.arquivos.map(a => Math.max(...a.tamanho)));
-    G.unidade ||= G.inv.arquivos.find(a => FATOR[a.unidade])?.unidade || (tamMax > 20000 ? 'mm' : tamMax > 2000 ? 'cm' : 'm');
-    for (const x of G.inv.grupos) if (!G.mapa[x.chave]) { const c = sugere(x), C = CAT[c];
+    const dados = await a.file.arrayBuffer();
+    return await new Promise((ok, falha) => {
+      s.w.onmessage = ev => ev.data.ok ? ok(ev.data) : falha(new Error(ev.data.erro));
+      s.w.onerror = ev => { ev.preventDefault?.(); s.w.terminate(); s.w = novoPrep(); s.n = 0; const e = new Error(ev.message || 'falha no preparo do desenho'); e.caiu = true; falha(e); };
+      s.w.postMessage({ nome: a.file.name, dados, modo }, [dados]);
+    });
+  } finally { soltar(s); }
+}
+const preparar = (a, modo) => preparar1(a, modo).catch(e => { if (e.caiu) return preparar1(a, modo); throw e; });   // 2ª tentativa se o worker caiu
+// entrega os arquivos na ordem da lista, já preparados, com alguns adiantados em paralelo
+async function* emOrdem(lista, modo) {
+  const fila = []; let prox = 0; const t0 = Date.now();
+  const lanca = () => { while (fila.length < NPREP * 2 && prox < lista.length) { const a = lista[prox++]; fila.push({ a, p: preparar(a, modo).then(r => ({ r }), e => ({ e })) }); } };
+  for (let i = 0; i < lista.length; i++) {
+    if (G.parar) throw new Error('interrompido pelo usuário');
+    lanca(); const { a, p } = fila.shift();
+    const s = (Date.now() - t0) / 1000, falta = i ? Math.round(s / i * (lista.length - i) / 60) : null;
+    $('#gEtapa').textContent = `Arquivo ${i + 1} de ${lista.length}${falta !== null && lista.length > 3 ? ` · faltam ~${falta < 1 ? 'menos de 1' : falta} min` : ''} · ${a.file.name}`;
+    const x = await p; lanca();
+    yield { a, ...x };
+  }
+}
+// lotes de até ~25 MB de DXF (enxugado) para o leitor Python — os dados são transferidos e liberados a cada lote
+async function* lotes(lista) {
+  let lote = [], soma = 0; G.emLote = true;
+  try {
+    for await (const { a, r, e } of emOrdem(lista, 'dxf')) {
+      if (e) { a.erro = e.message; log(`${a.file.name}: ${e.message} — fica de fora`); continue; }
+      lote.push({ a, nome: seguro(a.file.name.replace(/\.dwg$/i, '.dxf')), dados: r.dxf }); soma += r.dxf.byteLength;
+      if (soma >= LOTE_BYTES) { yield lote; lote = []; soma = 0; }
+    }
+    if (lote.length) yield lote;
+  } finally { G.emLote = false; }
+}
+const falhou = (e, onde) => { const m = $('#gMsg'); m.className = 'msg erro'; m.textContent = `${onde}: ${e.message}`; };
+
+// ---- CAD: ler os desenhos e somar os grupos de todos os arquivos ----
+$('#gLer').onclick = async () => {
+  inicioTrabalho('Preparando…'); const lista = usados(), M = new Map(), arqsInv = [];
+  G.inv = null; lista.forEach(a => delete a.erro);
+  try {
+    let k = 0;
+    for await (const { a, r, e } of emOrdem(lista, 'inventario')) {
+      k++;
+      if (e) { a.erro = e.message; log(`${a.file.name}: não foi possível ler (${e.message}) — fica de fora`); continue; }
+      arqsInv.push({ ...r.inv.arquivo, arquivo: a.file.name });
+      for (const x of r.inv.grupos) { const y = M.get(x.chave);
+        if (!y) { M.set(x.chave, { ...x, arquivos: [a.file.name] }); continue; }
+        y.n += x.n; y.arquivos.push(a.file.name);
+        if (x.comAtributo) { y.comAtributo = (y.comAtributo || 0) + x.comAtributo; for (const v of x.exemplos || []) if (y.exemplos.length < 6 && !y.exemplos.includes(v)) y.exemplos.push(v); }
+        if (x.camadas) for (const c of x.camadas) if (y.camadas.length < 3 && !y.camadas.includes(c)) y.camadas.push(c); }
+      if (k % 25 === 0 || k === lista.length) log(`${arqsInv.length} de ${lista.length} arquivo(s) lidos · ${M.size} grupos até agora`);
+    }
+    if (!arqsInv.length) throw new Error('nenhum arquivo pôde ser lido.');
+    const grupos = [...M.values()].sort((a, b) => (String(a.bloco || '').startsWith('*') - String(b.bloco || '').startsWith('*')) || ((b.n + (b.comAtributo ? 1000 : 0)) - (a.n + (a.comAtributo ? 1000 : 0))));
+    const cheios = arqsInv.filter(a => a.entidades);
+    G.inv = { arquivos: arqsInv, grupos, total_grupos: grupos.length,
+      centro: [mediana(cheios.map(a => a.centro[0])), mediana(cheios.map(a => a.centro[1]))],
+      tamanho: [mediana(cheios.map(a => a.tamanho[0])), mediana(cheios.map(a => a.tamanho[1]))] };
+    const conta = {}; arqsInv.forEach(a => { if (FATOR[a.unidade]) conta[a.unidade] = (conta[a.unidade] || 0) + 1; });
+    const tamMax = Math.max(...G.inv.tamanho);
+    G.unidade ||= Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0] || (tamMax > 20000 ? 'mm' : tamMax > 2000 ? 'cm' : 'm');
+    for (const x of grupos) if (!G.mapa[x.chave]) { const c = sugere(x), C = CAT[c];
       G.mapa[x.chave] = { cat: c, nome: c === 'ignorar' ? '' : `${C.pl} · ${x.bloco || x.camada}`, z0: C.z0 ?? 0, z1: C.z1 ?? 1, d: C.d ?? 0.3, cod: x.comAtributo ? 'atributo' : 'sequencia' }; }
-    log(`${G.inv.total_grupos} grupos no desenho`);
+    log(`pronto: ${arqsInv.length} arquivo(s), ${grupos.length} grupos`);
   } catch (e) { falhou(e, 'Não foi possível ler o desenho'); }
   fimTrabalho(); desenharMapa();
 };
 function desenharMapa() {
   $('#gMapa').hidden = !G.inv; if (!G.inv) return;
   $('#gUnid').value = G.unidade || 'm'; $('#gPerfil').value = G.perfil || '';
-  const a0 = G.inv.arquivos[0], f = FATOR[G.unidade] || 1;
-  $('#gInfoDes').textContent = `${G.inv.arquivos.length} arquivo(s) · desenho de ${Math.round(a0.tamanho[0] * f)} × ${Math.round(a0.tamanho[1] * f)} m nesta unidade — se a obra não tem esse tamanho, troque a unidade`;
+  const f = FATOR[G.unidade] || 1, n = G.inv.arquivos.length;
+  $('#gInfoDes').textContent = `${n} arquivo(s) lido(s) · ${n > 1 ? 'cada desenho tem, em geral, ' : 'desenho de '}${Math.round(G.inv.tamanho[0] * f)} × ${Math.round(G.inv.tamanho[1] * f)} m nesta unidade — se a obra não tem esse tamanho, troque a unidade`;
   const todos = $('#gTodos').checked;
-  const gs = G.inv.grupos.filter(x => todos || G.mapa[x.chave]?.cat !== 'ignorar' || (x.n >= 3 && !String(x.bloco || '').startsWith('*')));
+  const gs0 = G.inv.grupos.filter(x => todos || G.mapa[x.chave]?.cat !== 'ignorar' || (x.n >= 3 && !String(x.bloco || '').startsWith('*')));
+  const gs = gs0.slice(0, MAX_LINHAS_GRUPO);
   const opt = v => Object.entries(CAT).map(([k, c]) => `<option value="${k}"${k === v ? ' selected' : ''}>${c.n}</option>`).join('');
   $('#gGrupos tbody').innerHTML = gs.map(x => { const m = G.mapa[x.chave], ig = m.cat === 'ignorar', k = esc(x.chave);
     const dCampo = x.tipoGrupo === 'circulo' ? '<span class="nota">do círculo</span>' : (x.tipoGrupo === 'fechada' || x.tipoGrupo === 'hachura') ? '<span class="nota">do contorno</span>'
@@ -452,7 +540,8 @@ function desenharMapa() {
     return `<tr style="${ig ? 'opacity:.55' : ''}"><td>${esc(descGrupo(x))}</td><td class="nota">${x.n}</td><td><select data-k="${k}" data-c="cat">${opt(m.cat)}</select></td>
       <td><input type="text" data-k="${k}" data-c="nome" value="${esc(m.nome)}"${ig ? ' disabled' : ''}></td>
       <td><input type="text" data-k="${k}" data-c="z0" value="${m.z0}" style="width:70px"${ig ? ' disabled' : ''}></td><td><input type="text" data-k="${k}" data-c="z1" value="${m.z1}" style="width:70px"${ig ? ' disabled' : ''}></td>
-      <td>${ig ? '' : dCampo}</td><td>${cod}</td></tr>`; }).join('');
+      <td>${ig ? '' : dCampo}</td><td>${cod}</td></tr>`; }).join('')
+    + (gs0.length > gs.length ? `<tr><td colspan="8" class="nota">… e mais ${gs0.length - gs.length} grupo(s) menores (mostrando os ${gs.length} maiores)</td></tr>` : '');
   $$('#gGrupos [data-k]').forEach(el => el.onchange = () => { const m = G.mapa[el.dataset.k], c = el.dataset.c;
     if (c === 'cat') { const C = CAT[el.value], x = G.inv.grupos.find(g => g.chave === el.dataset.k); m.cat = el.value;
       if (el.value !== 'ignorar') Object.assign(m, { nome: `${C.pl} · ${x.bloco || x.camada}`, z0: C.z0, z1: C.z1, d: C.d }); G.json = null; return desenharMapa(); }
@@ -462,10 +551,11 @@ $('#gUnid').onchange = () => { G.unidade = $('#gUnid').value; G.json = null; des
 $('#gPerfil').onchange = () => { G.perfil = $('#gPerfil').value; G.json = null; };
 $('#gTodos').onchange = () => desenharMapa();
 
-function montarLeitura(nomes) {   // tabela "o que é" -> arquivo de leitura do ler_dxf.py (mesmo formato do programa)
+const mapeado = x => G.mapa[x.chave] && G.mapa[x.chave].cat !== 'ignorar';
+function montarLeitura(nomes, discs, seq) {   // tabela "o que é" -> arquivo de leitura do ler_dxf.py (mesmo formato do programa)
   const f = FATOR[G.unidade] || 1, regras = [], tipos = {};
   G.inv.grupos.forEach((x, i) => {
-    const m = G.mapa[x.chave]; if (!m || m.cat === 'ignorar') return;
+    if (!mapeado(x)) return; const m = G.mapa[x.chave];
     const C = CAT[m.cat], id = 'g' + (i + 1), tipo = id, rxEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     tipos[tipo] = { nome: m.nome || C.pl, cor: C.cor, familia: C.fam, camada: m.nome || C.pl };
     const r = { id, tipo, nomeElemento: C.n, idPrefixo: id + ':', sequenciaPrefixo: C.n.split(' ')[0].toUpperCase().slice(0, 4), chave: C.pl };
@@ -481,33 +571,59 @@ function montarLeitura(nomes) {   // tabela "o que é" -> arquivo de leitura do 
   // fechadas antes das linhas (a primeira regra que casa vence); perfil pronto (se escolhido) antes de todas
   const ordem = { INSERT: 0, CIRCLE: 1, HATCH: 2 }; regras.sort((a, b) => (ordem[[].concat(a.entidade)[0]] ?? (a.fechada ? 3 : 4)) - (ordem[[].concat(b.entidade)[0]] ?? (b.fechada ? 3 : 4)));
   const doPerfil = G.perfil ? PERFIL_REGRAS[G.perfil] || [] : [];
-  const c = G.inv.arquivos[0].centro, desl = [-Math.round(c[0] * f), -Math.round(c[1] * f)];   // recentraliza (coordenadas grandes do CAD)
+  const c = G.inv.centro, desl = [-Math.round(c[0] * f), -Math.round(c[1] * f)];   // recentraliza (coordenadas grandes do CAD), igual para todos os arquivos
   return { obra: { nome: $('#gNome').value.trim() || G.obra.nome, subtitulo: $('#gSub').value.trim(), cliente: G.obra.cliente || '' },
-    perfis: G.perfil ? [G.perfil] : [], regras, tipos,
+    perfis: G.perfil ? [G.perfil] : [], regras, tipos, sequenciaInicio: seq || {},
     referencia: { origemModelo: [-desl[0], -desl[1]], nota: `desenho recentralizado: somar origemModelo (m) para voltar às coordenadas do CAD × ${f}` },
-    arquivos: nomes.map((n, i) => ({ arquivo: n, unidade: G.unidade, disciplina: G.arqs[i].disc || 'Projeto', regras: [...doPerfil, ...regras.map(r => r.id)], amarracao: { deslocamento: desl } })) };
+    arquivos: nomes.map((n, i) => ({ arquivo: n, unidade: G.unidade, disciplina: discs[i] || 'Projeto', regras: [...doPerfil, ...regras.map(r => r.id)], amarracao: { deslocamento: desl } })) };
 }
 const PERFIL_REGRAS = {};
 for (const p of ['portuaria', 'infra_linear']) fetch(`gerador/perfis/${p}.json`).then(r => r.json()).then(j => PERFIL_REGRAS[p] = j.regras.map(r => r.id)).catch(() => {});
 
+async function gerarCad() {
+  if (!G.inv.grupos.some(mapeado) && !G.perfil) throw new Error('diga o que é pelo menos um grupo do desenho (coluna "O que é").');
+  // só passam de novo pelo leitor os arquivos que têm algum grupo escolhido (com perfil pronto, todos os lidos)
+  const precisa = new Set(); G.inv.grupos.filter(mapeado).forEach(x => x.arquivos.forEach(n => precisa.add(n)));
+  const lidos = new Set(G.inv.arquivos.map(a => a.arquivo));
+  const lista = usados().filter(a => lidos.has(a.file.name) && (G.perfil || precisa.has(a.file.name)));
+  log(`${lista.length} arquivo(s) com peças escolhidas`);
+  let P = null, rep = 0, falhas = 0; const ids = new Set(), seq = {}, tot = {};
+  for await (const lote of lotes(lista)) {
+    const nomes = lote.map((x, i) => `${i}/${x.nome}`);
+    let r; try { r = await pedir({ tipo: 'gerarDxf', arquivos: lote.map(x => ({ nome: x.nome, dados: x.dados })), leitura: montarLeitura(nomes, lote.map(x => x.a.disc), seq) }, lote.map(x => x.dados)); }
+    catch (e) { falhas += lote.length; log(`${lote.length} arquivo(s) com erro (${e.message}) — ficam de fora: ${lote.map(x => x.a.file.name).join(', ')}`); continue; }
+    const p = JSON.parse(r.json), rel = JSON.parse(r.relatorio); Object.assign(seq, rel.sequenciaFim || {});
+    P ||= { ...p, camadas: [], tipos: {}, elementos: [] };
+    for (const c of p.camadas) if (!P.camadas.some(k => k.id === c.id)) P.camadas.push(c);
+    Object.assign(P.tipos, p.tipos);
+    for (const e of p.elementos) { if (ids.has(e.id)) { rep++; continue; } ids.add(e.id); P.elementos.push(e); }
+    for (const fa of rel.arquivos) { rep += (fa.repetidos || []).length;
+      for (const [k, v] of Object.entries(fa.regras)) { tot[k] ||= { encontrados: 0, elementos: 0, semCodigo: 0 }; for (const c in tot[k]) tot[k][c] += v[c] || 0; } }
+    log(`${P.elementos.length} elementos até agora`);
+  }
+  if (!P) throw new Error('nenhum arquivo pôde ser lido.');
+  P.obra.fonte = `Leitor DXF/DWG do Gerador 4D — ${lista.length} desenho(s)`;
+  const nomeRegra = k => G.inv.grupos[+k.slice(1) - 1] ? descGrupo(G.inv.grupos[+k.slice(1) - 1]) : k;
+  for (const [k, v] of Object.entries(tot)) log(`  ${nomeRegra(k)}: ${v.elementos} elemento(s)${v.semCodigo ? ` · ${v.semCodigo} sem código (fora)` : ''}`);
+  if (falhas) log(`  atenção: ${falhas} arquivo(s) ficaram de fora por erro de leitura`);
+  if (rep) log(`  ${rep} peça(s) repetida(s) entre desenhos (mesmo código) contadas uma vez só`);
+  return P;
+}
+
 $('#gGerar').onclick = async () => {
   $('#gPronto').hidden = true; G.json = null; inicioTrabalho('Preparando…'); const t0 = Date.now();
   try {
-    let r;
     if (modo() === 'ifc') {
       const arquivos = await Promise.all(G.arqs.map(async a => ({ nome: a.file.name, dados: await a.file.arrayBuffer(), disciplina: (a.disc || '').replace(/=/g, '-').trim() })));
-      r = await pedir({ tipo: 'gerar', arquivos, nome: $('#gNome').value.trim() || G.obra.nome, subtitulo: $('#gSub').value.trim(), cliente: G.obra.cliente || '', propriedades: $('#gProps').value.trim() }, arquivos.map(a => a.dados));
-    } else {
-      if (!Object.values(G.mapa).some(m => m.cat !== 'ignorar') && !G.perfil) throw new Error('diga o que é pelo menos um grupo do desenho (coluna "O que é").');
-      const arquivos = []; for (const a of G.arqs) arquivos.push({ nome: a.file.name.replace(/\.dwg$/i, '.dxf'), dados: await dxfDe(a) });
-      const nomes = arquivos.map((a, i) => `${i}_${a.nome.replace(/[^\w.\- ]+/g, '_')}`);
-      r = await pedir({ tipo: 'gerarDxf', arquivos, leitura: montarLeitura(nomes) }, arquivos.map(a => a.dados));
-    }
-    G.json = r.json; G.P = JSON.parse(r.json);
+      const r = await pedir({ tipo: 'gerar', arquivos, nome: $('#gNome').value.trim() || G.obra.nome, subtitulo: $('#gSub').value.trim(), cliente: G.obra.cliente || '', propriedades: $('#gProps').value.trim() }, arquivos.map(a => a.dados));
+      G.P = JSON.parse(r.json);
+    } else G.P = await gerarCad();
     if (!G.P.elementos.length) throw new Error(modo() === 'ifc' ? 'nenhum elemento com geometria foi encontrado nos arquivos.' : 'nenhum elemento saiu do desenho: confira a unidade e o que é cada grupo.');
-    $('#gResumo').textContent = `3D pronto: ${G.P.elementos.length.toLocaleString('pt-BR')} elementos em ${Math.round((Date.now() - t0) / 1000)} s` + (G.P.cronograma ? ` · ${G.P.cronograma.tarefas.length} tarefas 4D do modelo` : '');
+    G.json = JSON.stringify(G.P);
+    const s = Math.round((Date.now() - t0) / 1000);
+    $('#gResumo').textContent = `3D pronto: ${G.P.elementos.length.toLocaleString('pt-BR')} elementos em ${s < 120 ? s + ' s' : Math.round(s / 60) + ' min'}` + (G.P.cronograma ? ` · ${G.P.cronograma.tarefas.length} tarefas 4D do modelo` : '');
     $('#gPronto').hidden = false;
-  } catch (e) { falhou(e, 'Não foi possível gerar'); }
+  } catch (e) { G.P = null; falhou(e, 'Não foi possível gerar'); }
   fimTrabalho();
 };
 $('#gVer').onclick = () => { abrirPacote($('#gNome').value.trim() || G.obra.nome, async () => G.P); voltar = () => mostrarGerar(G.obra); };

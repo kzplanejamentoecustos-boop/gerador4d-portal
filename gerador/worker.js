@@ -40,7 +40,8 @@ const prepararDxf = () => dxf ||= (async () => {
 
 function gravar(py, arquivos) {
   py.runPython("import shutil\nshutil.rmtree('/obra', ignore_errors=True)"); py.FS.mkdirTree('/obra');
-  return arquivos.map((a, i) => { const n = `/obra/${i}_${a.nome.replace(/[^\w.\- ]+/g, '_')}`; py.FS.writeFile(n, new Uint8Array(a.dados)); return n; });
+  // uma pasta por arquivo: o nome do desenho fica intacto (vai para os documentos do elemento)
+  return arquivos.map((a, i) => { py.FS.mkdirTree(`/obra/${i}`); const n = `/obra/${i}/${a.nome.replace(/[^\w.\- ]+/g, '_')}`; py.FS.writeFile(n, new Uint8Array(a.dados)); return n; });
 }
 async function rodar(py, script, args) {
   py.globals.set('ARGV', py.toPy([script, ...args]));
@@ -62,8 +63,8 @@ onmessage = async ev => {
     } else if (m.tipo === 'inventario') {
       const py = await prepararDxf(); enviar('etapa', 'Lendo o desenho…');
       const nomes = gravar(py, m.arquivos);
-      await rodar(py, 'inventario_web.py', ['/obra/inventario.json', ...nomes]);
-      postMessage({ tipo: 'inventario', json: ler(py, '/obra/inventario.json'), nomes: nomes.map(n => n.split('/').pop()) });
+      await rodar(py, 'inventario_web.py', ['/obra/inventario.json', '--todos', ...nomes]);
+      postMessage({ tipo: 'inventario', json: ler(py, '/obra/inventario.json'), nomes: nomes.map(n => n.slice('/obra/'.length)) });
     } else if (m.tipo === 'gerarDxf') {
       const py = await prepararDxf(); enviar('etapa', 'Montando o 3D a partir do desenho…');
       gravar(py, m.arquivos);

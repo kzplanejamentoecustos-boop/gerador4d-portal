@@ -36,7 +36,10 @@ def abrir(arq):
         if not odafc.is_installed():
             sys.exit(f"ERRO: {arq.name} é DWG e o ODA File Converter não está instalado. Instale-o (gratuito, opendesign.com) ou salve o arquivo como DXF.")
         return odafc.readfile(str(arq))
-    return ezdxf.readfile(str(arq))
+    try: return ezdxf.readfile(str(arq))
+    except Exception:   # DXF com defeitos: modo de recuperação do ezdxf
+        from ezdxf import recover
+        return recover.readfile(str(arq))[0]
 
 def texto(e):
     return (e.plain_text() if e.dxftype() == "MTEXT" else e.dxf.text).strip()
@@ -127,6 +130,8 @@ for t in L.get("tabelasCotas", []):
 
 elementos, camadas, rel = [], {}, {"arquivos": []}
 ids = set()
+# numeração das peças sem código: contínua entre os arquivos (e entre lotes, pelo "sequenciaInicio" da leitura)
+SEQ = collections.Counter(L.get("sequenciaInicio", {}))
 for arqc in L["arquivos"]:
     arq = base / arqc["arquivo"]; doc = abrir(arq); msp = doc.modelspace()
     ESC = UNID[arqc.get("unidade", "m")]
@@ -152,12 +157,12 @@ for arqc in L["arquivos"]:
         dx, dy = am.get("deslocamento", [0, 0]); tr = lambda x, y: (x * ESC + dx, y * ESC + dy); inf_am = {"escala": ESC, "deslocamento": [dx, dy], "n": 0}
     r_arq = {"arquivo": arq.name, "amarracao": inf_am, "regras": {}}
     for rid, es in achados.items():
-        r = REGRA[rid]; n_ok = 0; sem_cod = 0; seq = 0
+        r = REGRA[rid]; n_ok = 0; sem_cod = 0
         for e in es:
             c = codigo_de(e, r, textos)
             if c is None:
                 if r.get("codigo", {}).get("de", "sequencia") != "sequencia": sem_cod += 1; continue
-                seq += 1; c = f"{r.get('sequenciaPrefixo', rid)}-{seq:03d}"
+                SEQ[rid] += 1; c = f"{r.get('sequenciaPrefixo', rid)}-{SEQ[rid]:03d}"
             eid = r.get("idPrefixo", "") + c
             if eid in ids: r_arq.setdefault("repetidos", []).append(eid); continue
             ids.add(eid)
@@ -211,6 +216,7 @@ pac = {"formato": "pacote-obra-4d", "versao": 1,
        "tipos": {k: v for k, v in tipos.items() if k in usados}, "elementos": elementos}
 saida = pathlib.Path(a.saida) if a.saida else base / "obra.json"
 saida.write_text(json.dumps(pac, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+rel["sequenciaFim"] = dict(SEQ)
 if a.relatorio: pathlib.Path(a.relatorio).write_text(json.dumps(rel, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"{saida}: {len(elementos)} elementos")
 for r in rel["arquivos"]:
